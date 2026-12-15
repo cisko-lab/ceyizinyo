@@ -149,6 +149,12 @@
   100%{transform:translateY(-115vh) translateX(-12px) rotate(-4deg);opacity:.96}
 }
 .skip-hint{position:absolute;bottom:20px;left:0;right:0;text-align:center;color:#fff;opacity:.7;font-size:12px;z-index:5}
+#skipBtn{
+  position:absolute;bottom:14px;right:14px;z-index:6;background:rgba(255,255,255,.22);
+  color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:20px;padding:8px 18px;
+  font-size:13px;font-weight:600;cursor:pointer
+}
+#skipBtn:hover{background:rgba(255,255,255,.35)}
 </style>
 </head>
 <body>
@@ -161,7 +167,8 @@
     <div class="splash-title">Çeyizinyo 💍</div>
     <div class="splash-sub">Çeyizinizi tek yerden takip edin</div>
   </div>
-  <div class="skip-hint" id="skipHint">geçmek için dokunun</div>
+  <div class="skip-hint" id="skipHint">geçmek için Geç ➜</div>
+  <button id="skipBtn">Geç ➜</button>
 </div>
 
 <header>
@@ -741,15 +748,78 @@ function stopWeddingMusic(fade){
   musicMaster.gain.linearRampToValueAtTime(.0001, end);
   setTimeout(stopMusicNodes, fade ? 850 : 80);
 }
+/* ---------- YouTube resmî klip gömülü müzik (site sürümü) ---------- */
+const YT_VIDEO_ID = "mTZRQltuHRc"; // İrem Derici - Kalbimin Tek Sahibine (netd müzik resmî klibi)
+let ytPlayer = null, ytReady = false, ytRequested = false;
+function loadYTApi(cb){
+  if(ytReady) return cb();
+  const prev = window.onYouTubeIframeAPIReady;
+  window.onYouTubeIframeAPIReady = ()=>{ ytReady = true; if(prev) prev(); cb(); };
+  const s = document.createElement("script");
+  s.src = "https://www.youtube.com/iframe_api";
+  s.onerror = ()=>{ ytReady = false; startWeddingMusic(); }; // internet yoksa özgün tema
+  document.head.appendChild(s);
+}
+function playYT(){
+  if(ytRequested) return;
+  ytRequested = true;
+  loadYTApi(()=>{
+    if(!ytPlayer){
+      let host = document.createElement("div");
+      host.id = "ytHost";
+      host.style.cssText = "position:fixed;left:-9999px;top:0;width:280px;height:160px;opacity:.01;pointer-events:none";
+      document.body.appendChild(host);
+      ytPlayer = new YT.Player("ytHost", {
+        videoId: YT_VIDEO_ID,
+        playerVars: {autoplay:1, controls:0, disablekb:1, fs:0, playsinline:1},
+        events: {
+          onReady: e=>{ e.target.setVolume(80); e.target.playVideo(); },
+          onError: ()=>{ ytRequested = false; startWeddingMusic(); }
+        }
+      });
+    } else {
+      ytPlayer.seekTo(0); ytPlayer.setVolume(80); ytPlayer.playVideo();
+    }
+  });
+}
+function stopYT(){
+  try{ if(ytPlayer && ytPlayer.stopVideo) ytPlayer.stopVideo(); }catch(e){}
+  ytRequested = false;
+  const host = document.getElementById("ytHost");
+  if(host) host.remove();
+}
+function ytActive(){
+  try{
+    return ytPlayer && ytPlayer.getPlayerState && (ytPlayer.getPlayerState()===1 || ytPlayer.getPlayerState()===3);
+  }catch(e){ return false; }
+}
+
 let headerSong = null;
 function toggleMusic(){
-  if(musicPlaying || (headerSong && !headerSong.paused)){ stopWeddingMusic(true); if(headerSong){ const s=headerSong; (function fade(){ const t0=performance.now(), v0=s.volume; (function st(){ const k=Math.min((performance.now()-t0)/500,1); s.volume=v0*(1-k); if(k<1) requestAnimationFrame(st); else s.pause(); })(); })(); } return false; }
-  // Yerel şarkı varsa onu çal, yoksa bayilen marşı
+  // Herhangi biri çalıyorsa hepsini sustur
+  if(musicPlaying || (headerSong && !headerSong.paused) || ytActive()){
+    stopWeddingMusic(true);
+    if(headerSong){
+      const s = headerSong;
+      (function fade(){
+        const t0 = performance.now(), v0 = s.volume;
+        (function st(){
+          const k = Math.min((performance.now()-t0)/500, 1);
+          s.volume = v0*(1-k);
+          if(k<1) requestAnimationFrame(st); else s.pause();
+        })();
+      })();
+      headerSong = null;
+    }
+    stopYT();
+    return false;
+  }
+  // 1) Yerel şarkı (PC'de)  2) YouTube klip (sitede)  3) Özgün tema
   headerSong = new Audio("muzik.mp3");
   headerSong.volume = .8;
-  headerSong.addEventListener("error", ()=>{ headerSong = null; startWeddingMusic(); });
+  headerSong.addEventListener("error", ()=>{ headerSong = null; playYT(); });
   const p = headerSong.play();
-  if(p) p.catch(()=>{ headerSong = null; startWeddingMusic(); });
+  if(p) p.catch(()=>{ headerSong = null; playYT(); });
   return true;
 }
 
@@ -811,55 +881,49 @@ function toggleMusic(){
   burst(W/2, H*.35, 90);
   const confettiInt = setInterval(()=>burst(Math.random()*W, H*(.2+Math.random()*.3), 22), 750);
 
-  // Müzik: önce yerel şarkı (muzik.mp3), yüklenemezse bayilen marşı.
-  // Tarayıcı otomatik sesi engellerse ilk dokunuşta başlar.
-  let songOk = null;   // null=bilinmiyor, true=yerel şarkı çalıyor, false=yok
+  // Müzik: önce yerel şarkı (muzik.mp3), sitede dosya yoksa YouTube resmî klibi,
+  // o da açılmazsa özgün tema. Tarayıcı sesi engellerse ilk dokunuşta başlar.
+  let songOk = null;     // null=bilinmiyor, true=yerel şarkı, false=dosya yok
   let musicStarted = false;
+  let gestureDone = false;
   const song = new Audio("muzik.mp3");
   song.volume = .8;
   song.addEventListener("error", ()=>{ songOk = false; });
+  let metaOK = false;
+  song.addEventListener("loadedmetadata", ()=>{ metaOK = true; });
+
+  function musicUnlock(){
+    if(gestureDone) return;
+    gestureDone = true;
+    if(metaOK || songOk === null && metaOK !== false){
+      song.play().then(()=>{ songOk = true; hint.textContent = "geçmek için Geç ➜"; })
+                 .catch(()=>{ songOk = false; playYT(); });
+    } else {
+      songOk = false;
+      playYT();
+    }
+  }
+  splash.addEventListener("click", musicUnlock);
+  document.addEventListener("keydown", e=>{ if(e.code==="Space" || e.key==="Enter"){ if(!gestureDone) musicUnlock(); } });
 
   function musicBegin(){
     if(musicStarted) return;
     musicStarted = true;
-    if(songOk === false){
-      hint.textContent = startWeddingMusic() ? "geçmek için dokunun" : hint.textContent;
-      return;
-    }
     song.play().then(()=>{
       songOk = true;
-      hint.textContent = "geçmek için dokunun";
+      hint.textContent = "geçmek için Geç ➜";
     }).catch(()=>{
-      // Otomatik oynatma engellendi -> ilk dokunuşta başlat
-      hint.textContent = "🎵 müzik için ekrana dokunun";
-      const unlock = ()=>{
-        document.removeEventListener("pointerdown", unlock);
-        if(songOk === false){
-          musicStarted = false;
-          musicBegin(); // bayilen marşı
-        } else {
-          song.play().then(()=>{ songOk = true; hint.textContent = "geçmek için dokunun"; })
-                     .catch(()=>{ musicStarted = false; musicBegin(); });
-        }
-      };
-      document.addEventListener("pointerdown", unlock);
+      hint.textContent = "🎵 müziği başlatmak için ekrana dokunun";
     });
-    // 1.2 sn içinde başlamadıysa şarkı dosyası yok -> bayilen marşı
-    setTimeout(()=>{
-      if(!musicStarted || (songOk === null)) {
-        if(song.paused || songOk !== true){
-          songOk = false;
-          musicStarted = false;
-          musicBegin();
-        }
-      }
-    }, 1200);
+    // 1.2 sn içinde yüklenmediyse dosya yok demektir (site) -> YouTube yolunu hazırla
+    setTimeout(()=>{ if(songOk !== true && !metaOK) songOk = false; }, 1200);
   }
   musicBegin();
 
   function stopAllMusic(){
     try{ fadeSongOut(); }catch(e){}
     stopWeddingMusic(true);
+    stopYT();
   }
   function fadeSongOut(){
     const t0 = performance.now(), v0 = song.volume;
@@ -885,7 +949,7 @@ function toggleMusic(){
 
   // 5 saniye sonra kapan
   const closeT = setTimeout(closeSplash, 5000);
-  splash.addEventListener("click", closeSplash);
+  el("skipBtn").addEventListener("click", closeSplash);
 
   let closed = false;
   function closeSplash(){
@@ -894,7 +958,7 @@ function toggleMusic(){
     clearTimeout(closeT);
     clearInterval(confettiInt);
     clearInterval(balloonInt);
-    stopAllMusic(); // müziği yumuşakça sustur
+    // NOT: Müzik splash kapansa da çalmaya devam eder (🎵 düğmesiyle susturulabilir)
     splash.classList.add("hide");
     setTimeout(()=>splash.remove(), 900);
   }
