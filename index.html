@@ -742,9 +742,16 @@ function stopWeddingMusic(fade){
   musicMaster.gain.linearRampToValueAtTime(.0001, end);
   setTimeout(stopMusicNodes, fade ? 850 : 80);
 }
+let headerSong = null;
 function toggleMusic(){
-  if(musicPlaying){ stopWeddingMusic(true); return false; }
-  startWeddingMusic(); return true;
+  if(musicPlaying || (headerSong && !headerSong.paused)){ stopWeddingMusic(true); if(headerSong){ const s=headerSong; (function fade(){ const t0=performance.now(), v0=s.volume; (function st(){ const k=Math.min((performance.now()-t0)/500,1); s.volume=v0*(1-k); if(k<1) requestAnimationFrame(st); else s.pause(); })(); })(); } return false; }
+  // Yerel şarkı varsa onu çal, yoksa bayilen marşı
+  headerSong = new Audio("muzik.mp3");
+  headerSong.volume = .8;
+  headerSong.addEventListener("error", ()=>{ headerSong = null; startWeddingMusic(); });
+  const p = headerSong.play();
+  if(p) p.catch(()=>{ headerSong = null; startWeddingMusic(); });
+  return true;
 }
 
 /* ====================== AÇILIŞ EKRANI (SPLASH) ====================== */
@@ -805,21 +812,63 @@ function toggleMusic(){
   burst(W/2, H*.35, 90);
   const confettiInt = setInterval(()=>burst(Math.random()*W, H*(.2+Math.random()*.3), 22), 750);
 
-  // Müzik: otomatik başlamaya tarayıcı izin vermezse ilk dokunuşta başlar
+  // Müzik: önce yerel şarkı (muzik.mp3), yüklenemezse bayilen marşı.
+  // Tarayıcı otomatik sesi engellerse ilk dokunuşta başlar.
+  let songOk = null;   // null=bilinmiyor, true=yerel şarkı çalıyor, false=yok
   let musicStarted = false;
-  function tryMusic(){
+  const song = new Audio("muzik.mp3");
+  song.volume = .8;
+  song.addEventListener("error", ()=>{ songOk = false; });
+
+  function musicBegin(){
     if(musicStarted) return;
-    musicStarted = startWeddingMusic();
-    if(musicStarted) hint.textContent = "geçmek için dokunun";
-  }
-  tryMusic();
-  if(musicCtx && musicCtx.state === "suspended"){
-    hint.textContent = "🎵 müzik için ekrana dokunun";
-    document.addEventListener("pointerdown", function once(){
-      document.removeEventListener("pointerdown", once);
-      if(musicCtx && musicCtx.state === "suspended") musicCtx.resume().then(tryMusic);
-      tryMusic();
+    musicStarted = true;
+    if(songOk === false){
+      hint.textContent = startWeddingMusic() ? "geçmek için dokunun" : hint.textContent;
+      return;
+    }
+    song.play().then(()=>{
+      songOk = true;
+      hint.textContent = "geçmek için dokunun";
+    }).catch(()=>{
+      // Otomatik oynatma engellendi -> ilk dokunuşta başlat
+      hint.textContent = "🎵 müzik için ekrana dokunun";
+      const unlock = ()=>{
+        document.removeEventListener("pointerdown", unlock);
+        if(songOk === false){
+          musicStarted = false;
+          musicBegin(); // bayilen marşı
+        } else {
+          song.play().then(()=>{ songOk = true; hint.textContent = "geçmek için dokunun"; })
+                     .catch(()=>{ musicStarted = false; musicBegin(); });
+        }
+      };
+      document.addEventListener("pointerdown", unlock);
     });
+    // 1.2 sn içinde başlamadıysa şarkı dosyası yok -> bayilen marşı
+    setTimeout(()=>{
+      if(!musicStarted || (songOk === null)) {
+        if(song.paused || songOk !== true){
+          songOk = false;
+          musicStarted = false;
+          musicBegin();
+        }
+      }
+    }, 1200);
+  }
+  musicBegin();
+
+  function stopAllMusic(){
+    try{ fadeSongOut(); }catch(e){}
+    stopWeddingMusic(true);
+  }
+  function fadeSongOut(){
+    const t0 = performance.now(), v0 = song.volume;
+    (function step(){
+      const k = Math.min((performance.now()-t0)/600, 1);
+      song.volume = v0*(1-k);
+      if(k<1) requestAnimationFrame(step); else song.pause();
+    })();
   }
 
   // Balonlar
@@ -846,7 +895,7 @@ function toggleMusic(){
     clearTimeout(closeT);
     clearInterval(confettiInt);
     clearInterval(balloonInt);
-    stopWeddingMusic(true); // müzik yumuşakça söner
+    stopAllMusic(); // müziği yumuşakça sustur
     splash.classList.add("hide");
     setTimeout(()=>splash.remove(), 900);
   }
