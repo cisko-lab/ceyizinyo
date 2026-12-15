@@ -169,7 +169,7 @@
     <div class="splash-title">Çeyizinyo 💍</div>
     <div class="splash-sub">Çeyizinizi tek yerden takip edin</div>
   </div>
-  <div class="skip-hint">geçmek için dokunun</div>
+  <div class="skip-hint" id="skipHint">geçmek için dokunun</div>
 </div>
 
 <header>
@@ -178,6 +178,7 @@
     <span>Çeyizinyo 💍
       <small>Çeyizinizi tek yerden takip edin</small>
     </span>
+    <button id="musicBtn" onclick="toggleMusic()" title="Müziği aç/kapat" style="margin-left:auto;background:rgba(255,255,255,.2);border:0;color:#fff;font-size:22px;width:42px;height:42px;border-radius:50%;cursor:pointer;flex-shrink:0">🎵</button>
   </div>
 </header>
 
@@ -735,10 +736,97 @@ function closeModal(){ el("overlay").classList.remove("open"); }
 el("overlay").addEventListener("click", e=>{ if(e.target===el("overlay")) closeModal(); });
 document.addEventListener("keydown", e=>{ if(e.key==="Escape") closeModal(); });
 
+/* ====================== DÜĞÜN MÜZİĞİ (Bayilen Marşı - Web Audio) ====================== */
+let musicCtx = null, musicMaster = null, musicPlaying = false, musicNodes = [];
+const N_FREQ = {C4:261.63,D4:293.66,E4:329.63,G4:392.0,A4:440.0,B4:493.88,C5:523.25,D5:587.33,E5:659.25,G5:783.99};
+const WEDDING_MELODY = [ // Wagner - Bridal Chorus (basitleştirilmiş)
+  ["G4",.75],["G4",.75],["G4",.75],["C5",1.5],
+  ["B4",.375],["C5",.375],["D5",.375],["E5",1.125],
+  ["E5",.375],["D5",.375],["C5",.375],["B4",.375],
+  ["A4",.75],["B4",.75],["C5",2.25],
+  ["G4",.75],["G4",.75],["G4",.75],["C5",1.5],
+  ["B4",.375],["C5",.375],["D5",.375],["E5",1.125],
+  ["D5",.375],["C5",.375],["B4",.375],["A4",.375],
+  ["G4",1.5],["C5",1.5],["C5",2]
+];
+const BEAT = 0.55;
+
+function noteVoice(freq, start, dur, vol){
+  const o1 = musicCtx.createOscillator(); o1.type = "triangle"; o1.frequency.value = freq;
+  const o2 = musicCtx.createOscillator(); o2.type = "sine"; o2.frequency.value = freq * 2; // hafif parlaklık
+  const g = musicCtx.createGain();
+  g.gain.setValueAtTime(0, start);
+  g.gain.linearRampToValueAtTime(vol, start + .04);
+  g.gain.setValueAtTime(vol, start + dur * .7);
+  g.gain.exponentialRampToValueAtTime(.001, start + dur);
+  o1.connect(g); const g2 = musicCtx.createGain(); g2.gain.value = .25; o2.connect(g2); g2.connect(g);
+  g.connect(musicMaster);
+  o1.start(start); o2.start(start);
+  o1.stop(start + dur + .05); o2.stop(start + dur + .05);
+  musicNodes.push(o1, o2);
+}
+function chordVoice(freqs, start, dur, vol){
+  freqs.forEach(f=>{
+    const o = musicCtx.createOscillator(); o.type = "sine"; o.frequency.value = f;
+    const g = musicCtx.createGain();
+    g.gain.setValueAtTime(0, start);
+    g.gain.linearRampToValueAtTime(vol, start + .12);
+    g.gain.setValueAtTime(vol, start + dur * .6);
+    g.gain.exponentialRampToValueAtTime(.001, start + dur);
+    o.connect(g); g.connect(musicMaster);
+    o.start(start); o.stop(start + dur + .05);
+    musicNodes.push(o);
+  });
+}
+function startWeddingMusic(){
+  try{
+    if(!musicCtx){
+      musicCtx = new (window.AudioContext || window.webkitAudioContext)();
+      musicMaster = musicCtx.createGain();
+      musicMaster.gain.value = .6;
+      musicMaster.connect(musicCtx.destination);
+    }
+    stopMusicNodes();
+    musicMaster.gain.cancelScheduledValues(musicCtx.currentTime);
+    musicMaster.gain.setValueAtTime(.6, musicCtx.currentTime);
+    musicPlaying = true;
+    let t = musicCtx.currentTime + .15;
+    // Akor eşliği (perde başlarında yumuşak armoni)
+    const chords = [[0,["C4","E4","G4"]],[3,["C4","E4","G4"]],[4.5,["G4","B4","D5"]],[6,["C4","E4","G4"]],
+                    [9,["F4","A4","C5"]],[10.5,["G4","B4","D5"]],[12,["C4","E4","G4"]],
+                    [15,["C4","E4","G4"]],[16.5,["G4","B4","D5"]],[18,["C4","E4","G4"]],
+                    [21,["G4","B4","D5"]],[22.5,["C4","E4","G4"]]];
+    chords.forEach(([beat,ch])=>chordVoice(ch.map(n=>N_FREQ[n]), t + beat*BEAT, 2.2*BEAT, .05));
+    WEDDING_MELODY.forEach(([n,b])=>{
+      noteVoice(N_FREQ[n], t, b*BEAT*.95, .16);
+      t += b*BEAT;
+    });
+    return true;
+  }catch(e){ return false; }
+}
+function stopMusicNodes(){
+  musicNodes.forEach(o=>{ try{ o.stop(); }catch(e){} });
+  musicNodes = [];
+}
+function stopWeddingMusic(fade){
+  if(!musicCtx || !musicPlaying) return;
+  musicPlaying = false;
+  const end = musicCtx.currentTime + (fade ? .8 : .05);
+  musicMaster.gain.cancelScheduledValues(musicCtx.currentTime);
+  musicMaster.gain.setValueAtTime(musicMaster.gain.value, musicCtx.currentTime);
+  musicMaster.gain.linearRampToValueAtTime(.0001, end);
+  setTimeout(stopMusicNodes, fade ? 850 : 80);
+}
+function toggleMusic(){
+  if(musicPlaying){ stopWeddingMusic(true); return false; }
+  startWeddingMusic(); return true;
+}
+
 /* ====================== AÇILIŞ EKRANI (SPLASH) ====================== */
 (function(){
   const splash = el("splash");
   const canvas = el("confettiCanvas");
+  const hint = el("skipHint");
   const ctx = canvas.getContext("2d");
   let W, H, parts = [];
   function resize(){ W = canvas.width = innerWidth; H = canvas.height = innerHeight; }
@@ -792,6 +880,23 @@ document.addEventListener("keydown", e=>{ if(e.key==="Escape") closeModal(); });
   burst(W/2, H*.35, 90);
   const confettiInt = setInterval(()=>burst(Math.random()*W, H*(.2+Math.random()*.3), 22), 750);
 
+  // Müzik: otomatik başlamaya tarayıcı izin vermezse ilk dokunuşta başlar
+  let musicStarted = false;
+  function tryMusic(){
+    if(musicStarted) return;
+    musicStarted = startWeddingMusic();
+    if(musicStarted) hint.textContent = "geçmek için dokunun";
+  }
+  tryMusic();
+  if(musicCtx && musicCtx.state === "suspended"){
+    hint.textContent = "🎵 müzik için ekrana dokunun";
+    document.addEventListener("pointerdown", function once(){
+      document.removeEventListener("pointerdown", once);
+      if(musicCtx && musicCtx.state === "suspended") musicCtx.resume().then(tryMusic);
+      tryMusic();
+    });
+  }
+
   // Balonlar
   const balloonInt = setInterval(()=>{
     const b = document.createElement("div");
@@ -816,6 +921,7 @@ document.addEventListener("keydown", e=>{ if(e.key==="Escape") closeModal(); });
     clearTimeout(closeT);
     clearInterval(confettiInt);
     clearInterval(balloonInt);
+    stopWeddingMusic(true); // müzik yumuşakça söner
     splash.classList.add("hide");
     setTimeout(()=>splash.remove(), 900);
   }
