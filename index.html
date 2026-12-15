@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Çeyizinyo 💍 — Çeyiz Takip</title>
+<style>
+  :root{
+    --rose:#e05780; --rose-dark:#c2416a; --rose-light:#fdeef3;
+    --gold:#c9a227; --ink:#3d2b33; --muted:#9b8a90;
+    --bg:#fdf6f8; --card:#ffffff; --line:#f3dfe6;
+    --green:#2e9e6b; --amber:#e09a2e;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+  header{
+    background:linear-gradient(135deg,var(--rose),#e888ab);
+    color:#fff;padding:18px 20px 46px;position:relative;overflow:hidden
+  }
+  header::after{content:"💍";position:absolute;right:-10px;top:-20px;font-size:110px;opacity:.15;transform:rotate(-15deg)}
+  .logo{font-size:26px;font-weight:700;letter-spacing:.5px}
+  .logo small{display:block;font-size:12px;font-weight:400;opacity:.85;margin-top:2px}
+  nav{
+    display:flex;gap:4px;background:#fff;border-radius:16px 16px 0 0;
+    margin:-28px 12px 0;position:relative;z-index:2;box-shadow:0 4px 14px rgba(190,60,110,.12);
+    overflow-x:auto
+  }
+  nav button{
+    flex:1;min-width:90px;border:0;background:none;padding:14px 8px;font-size:14px;font-weight:600;
+    color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap
+  }
+  nav button.active{color:var(--rose);border-bottom-color:var(--rose)}
+  main{max-width:900px;margin:0 auto;padding:18px 14px 90px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+  .grid{display:grid;gap:10px}
+  .stats{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center}
+  .stat .num{font-size:22px;font-weight:700;color:var(--rose)}
+  .stat .lbl{font-size:12px;color:var(--muted);margin-top:2px}
+  .progress-wrap{background:var(--rose-light);border-radius:20px;height:14px;overflow:hidden;margin:8px 0}
+  .progress-bar{background:linear-gradient(90deg,var(--rose),#f08bab);height:100%;border-radius:20px;transition:width .4s}
+  h2{font-size:16px;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+  h3{font-size:15px;margin:14px 0 8px}
+  .btn{
+    display:inline-flex;align-items:center;gap:6px;background:var(--rose);color:#fff;border:0;
+    padding:10px 16px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer
+  }
+  .btn:hover{background:var(--rose-dark)}
+  .btn.ghost{background:#fff;color:var(--rose);border:1.5px solid var(--rose)}
+  .btn.ghost:hover{background:var(--rose-light)}
+  .btn.small{padding:6px 12px;font-size:13px}
+  .btn.danger{background:#fff;color:#c0392b;border:1.5px solid #c0392b}
+  .filter-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .chip{
+    border:1.5px solid var(--line);background:#fff;border-radius:20px;padding:6px 14px;
+    font-size:13px;cursor:pointer;color:var(--muted)
+  }
+  .chip.active{background:var(--rose);color:#fff;border-color:var(--rose)}
+  .cat-title{
+    font-size:14px;font-weight:700;color:var(--rose);margin:18px 0 8px;
+    display:flex;align-items:center;justify-content:space-between
+  }
+  .item{
+    display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);
+    border-radius:12px;padding:10px 12px;margin-bottom:8px
+  }
+  .item.done{opacity:.75}
+  .item .thumb{
+    width:54px;height:54px;border-radius:10px;background:var(--rose-light);
+    display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;overflow:hidden
+  }
+  .item .thumb img{width:100%;height:100%;object-fit:cover}
+  .item .info{flex:1;min-width:0}
+  .item .name{font-weight:600;font-size:14px}
+  .item .name.done-text{text-decoration:line-through;color:var(--muted)}
+  .item .meta{font-size:12px;color:var(--muted);margin-top:2px}
+  .badge{font-size:11px;padding:2px 8px;border-radius:10px;font-weight:600}
+  .badge.wait{background:#f4ede9;color:#8a6d5c}
+  .badge.bought{background:#e2f3ea;color:var(--green)}
+  .badge.gift{background:#fdf3d7;color:#a67c00}
+  .icon-btn{
+    background:none;border:0;cursor:pointer;font-size:16px;padding:6px;border-radius:8px;color:var(--muted)
+  }
+  .icon-btn:hover{background:var(--rose-light)}
+  input,select,textarea{
+    width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;
+    font-size:14px;font-family:inherit;background:#fff;color:var(--ink)
+  }
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--rose)}
+  label{font-size:12px;font-weight:600;color:var(--muted);display:block;margin:8px 0 4px}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  @media(max-width:560px){.form-grid{grid-template-columns:1fr}}
+  .empty{text-align:center;color:var(--muted);padding:30px 10px;font-size:14px}
+  .empty .big{font-size:40px;margin-bottom:8px}
+  /* modal */
+  .overlay{
+    position:fixed;inset:0;background:rgba(61,43,51,.45);display:none;
+    align-items:flex-end;justify-content:center;z-index:50
+  }
+  .overlay.open{display:flex}
+  .modal{
+    background:#fff;width:100%;max-width:520px;border-radius:18px 18px 0 0;
+    padding:18px 16px 26px;max-height:88vh;overflow-y:auto
+  }
+  @media(min-width:561px){
+    .overlay{align-items:center}
+    .modal{border-radius:18px;margin:20px}
+  }
+  .modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .modal-head b{font-size:17px}
+  .guest{
+    display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);
+    border-radius:12px;padding:12px;margin-bottom:8px
+  }
+  .guest .avatar{
+    width:44px;height:44px;border-radius:50%;background:var(--rose-light);color:var(--rose);
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;flex-shrink:0
+  }
+  .toast{
+    position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;
+    padding:10px 20px;border-radius:24px;font-size:13px;z-index:99;opacity:0;transition:opacity .3s;pointer-events:none
+  }
+  .toast.show{opacity:1}
+  .row-between{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .muted{color:var(--muted);font-size:12px}
+  textarea{resize:vertical;min-height:60px}
+  .fab{
+    position:fixed;bottom:22px;right:18px;width:56px;height:56px;border-radius:50%;
+    background:var(--rose);color:#fff;font-size:26px;border:0;cursor:pointer;z-index:10;
+    box-shadow:0 6px 16px rgba(224,87,128,.4);display:none
+  }
+  .fab.show{display:block}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Çeyizinyo 💍
+    <small>Çeyizinizi tek yerden takip edin</small>
+  </div>
+</header>
+
+<nav>
+  <button data-tab="ozet" class="active">📊 Özet</button>
+  <button data-tab="ceyiz">🧺 Çeyiz</button>
+  <button data-tab="davetli">🎁 Davetliler</button>
+  <button data-tab="ayar">⚙️ Ayarlar</button>
+</nav>
+
+<main id="main"></main>
+
+<button class="fab" id="fab" title="Ekle">＋</button>
+
+<!-- Modal -->
+<div class="overlay" id="overlay">
+  <div class="modal" id="modal"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ====================== VERİ KATMANI ====================== */
+const KEY = "ceyizinyo_v1";
+const DEFAULT_CATS = ["Mutfak","Yatak Odası","Banyo","Ev Tekstili","Elektronik","Diğer"];
+const OLD_CATS = ["Gelin Takısı","Ev Tekstili","Mutfak","Banyo","Elektronik","Diğer"];
+const CAT_ICONS = {"Mutfak":"🍳","Yatak Odası":"🛏️","Banyo":"🛁","Ev Tekstili":"🪡","Elektronik":"🔌","Diğer":"📦","Gelin Takısı":"👰"};
+
+/* Araştırılmış hazır çeyiz listeleri (Karaca, Bellona, Koçtaş, dugun.com rehberlerinden derlendi) */
+const READY_LISTS = {
+  "Mutfak": [
+    "Tencere seti (çelik/granit)","Düdüklü tencere","Tava seti (küçük/orta/büyük)","Derin tava / wok",
+    "Fırın tepsisi","Borcam fırın kabı","Kek kalıbı",
+    "Yemek takımı (12 kişilik)","Misafir yemek takımı","Kahvaltı takımı","Çatal kaşık bıçak takımı",
+    "Bıçak seti (şef/sebze/ekmek)","Kesme tahtaları",
+    "Su bardağı seti","Çay bardağı takımı","Türk kahvesi fincan takımı","Kupa bardaklar",
+    "Çaydanlık","Cezve","Çay makinesi","Türk kahvesi makinesi","Kettle (su ısıtıcı)",
+    "Tost makinesi","Blender / el blenderı","Mikser","Mutfak robotu",
+    "Servis tabakları","Salata kasesi","Çerezlik kaseler","Sosluk ve baharatlık seti",
+    "Tuzluk biberlik","Şekerlik","Sürahi / karaf",
+    "Karıştırma kapları","Süzgeç ve kevgir","Kepçe, spatula, maşa seti","Rende, soyacak, sarımsak ezici",
+    "Limon sıkacağı","Ölçü kabı ve mutfak terazisi","Saklama kapları seti","Erzak kavanozları",
+    "Baharatlık seti","Nihale ve fırın eldiveni",
+    "Mutfak halısı","Mutfak perdesi","Masa örtüsü ve runner","Amerikan servisler","Kurulama bezi seti"
+  ],
+  "Yatak Odası": [
+    "Yatak ve baza","Yatak odası takımı (komodin/şifonyer)","Gardırop",
+    "Yorgan ve yastıklar","Alez","Nevresim takımı (2-4 adet)","Pike takımı","Yatak örtüsü",
+    "Battaniye","Yastık kılıfı takımı","Komodin lambası / abajur","Avize",
+    "Yatak odası halısı","Perde ve tül","Makyaj masası"
+  ],
+  "Banyo": [
+    "Havlu seti (yüz/el/ayak)","Bornoz takımı","Banyo halısı","Banyo paspası seti","WC takımı",
+    "Sabunluk ve diş fırçalık","Aksesuar seti","Banyo rafı / dolabı","Ayna","Çöp kovası",
+    "Tuvalet fırçası","Saç kurutma makinesi","Banyo perdesi","Kişisel bakım seti (makas/cımbız)"
+  ],
+  "Ev Tekstili": [
+    "Salon halı","Perde ve tül takımı","Koltuk örtüsü / şal","Dekoratif yastıklar",
+    "Masa örtüsü seti","Runner","Amerikan servis","Peçete seti","Kilim","Seccade"
+  ],
+  "Elektronik": [
+    "Çamaşır makinesi","Bulaşık makinesi","Buzdolabı","Fırın / ocak (ankastre)","Mikrodalga fırın",
+    "Süpürge","Ütü ve ütü masası","Televizyon","Vantilatör / klima","Su sebili"
+  ],
+  "Diğer": [
+    "Temizlik seti (paspas/kova)","Çamaşır sepeti","El aleti seti","Duvar saati","Ayna","Şemsiye"
+  ],
+  "Gelin Takısı": [
+    "Gelinlik / kaftan","Duvak ve taç","İç giyim seti (bianco)","Takı seti",
+    "Topuklu ayakkabı","Gelin terliği","Bakır çeyiz sandığı","İğnelik / setrane setleri","Kına seti"
+  ]
+};
+
+let state = load();
+
+function load(){
+  try{
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if(s && s.items){
+      // Eski kategori yapısını yenisine taşı
+      if(JSON.stringify(s.cats) === JSON.stringify(OLD_CATS)){
+        s.cats = [...DEFAULT_CATS];
+        // Kullanıcının Gelin Takısı ürünleri varsa kategoriyi koru
+        if(s.items.some(i=>i.cat==="Gelin Takısı")) s.cats.push("Gelin Takısı");
+      }
+      // Yeni varsayılan kategoriler eksikse ekle
+      DEFAULT_CATS.forEach(c=>{ if(!s.cats.includes(c)) s.cats.push(c); });
+      // Eski kayıtlara eklenme zamanı ekle (sıralama için)
+      const base = Date.now();
+      s.items.forEach((i,idx)=>{ if(!i.createdAt) i.createdAt = base + idx; });
+      return s;
+    }
+  }catch(e){}
+  return {
+    items: [], guests: [],
+    cats: [...DEFAULT_CATS],
+    couple: {bride:"", groom:"", date:""}
+  };
+}
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(state)); }
+  catch(e){ toast("⚠️ Depolama alanı doldu! Fotoğrafların bazılarını silmeyi deneyin."); }
+}
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function fmt(n){ return new Intl.NumberFormat("tr-TR").format(Number(n)||0) + " ₺"; }
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(t._to); t._to = setTimeout(()=>t.classList.remove("show"), 2200);
+}
+
+/* ====================== SAYFA İSKELETİ ====================== */
+let activeTab = "ozet";
+let filterCat = null;
+
+document.querySelectorAll("nav button").forEach(b=>{
+  b.addEventListener("click", ()=>{
+    activeTab = b.dataset.tab;
+    document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active", x===b));
+    render();
+  });
+});
+
+document.getElementById("fab").addEventListener("click", ()=>{
+  if(activeTab==="ozet") activeTab="ceyiz", render();
+  else if(activeTab==="davetli") openGuestModal();
+  else if(activeTab==="ayar") openCatModal();
+  else openItemModal();
+});
+
+const el = id => document.getElementById(id);
+
+function render(){
+  el("main").innerHTML =
+    activeTab==="ozet"    ? viewOzet()    :
+    activeTab==="ceyiz"   ? viewCeyiz()   :
+    activeTab==="davetli" ? viewDavetli() :
+                            viewAyar();
+  const fab = el("fab");
+  fab.classList.toggle("show", activeTab!=="ozet");
+}
+
+/* ====================== ÖZET ====================== */
+function stats(){
+  const total = state.items.length;
+  const bought = state.items.filter(i=>i.status==="bought").length;
+  const gifted = state.items.filter(i=>i.status==="gift").length;
+  const spent = state.items.filter(i=>i.status!=="wait").reduce((s,i)=>s+(Number(i.price)||0),0);
+  return {total, bought, gifted, spent, done: bought+gifted};
+}
+
+function viewOzet(){
+  const st = stats();
+  const pct = st.total ? Math.round(st.done/st.total*100) : 0;
+  let catRows = state.cats.map(c=>{
+    const its = state.items.filter(i=>i.cat===c);
+    const d = its.filter(i=>i.status!=="wait").length;
+    const p = its.length ? Math.round(d/its.length*100) : 0;
+    return `<div style="margin-bottom:10px">
+      <div class="row-between"><b style="font-size:13px">${CAT_ICONS[c]||"📦"} ${c}</b><span class="muted">${d}/${its.length}</span></div>
+      <div class="progress-wrap" style="height:10px"><div class="progress-bar" style="width:${p}%"></div></div>
+    </div>`;
+  }).join("") || `<p class="empty">Henüz kategori yok.</p>`;
+
+  return `
+  <div class="card" style="text-align:center">
+    <h2>✨ Hazırlık Durumu</h2>
+    <div style="font-size:34px;font-weight:800;color:var(--rose)">${pct}%</div>
+    <div class="muted">çeyiz tamamlandı</div>
+    <div class="progress-wrap"><div class="progress-bar" style="width:${pct}%"></div></div>
+    ${state.couple.date ? `<div class="muted">📅 Düğün: ${new Date(state.couple.date).toLocaleDateString("tr-TR")}</div>`:""}
+  </div>
+
+  <div class="grid stats">
+    <div class="stat"><div class="num">${st.total}</div><div class="lbl">Toplam Ürün</div></div>
+    <div class="stat"><div class="num" style="color:var(--green)">${st.bought}</div><div class="lbl">Alındı</div></div>
+    <div class="stat"><div class="num" style="color:var(--gold)">${st.gifted}</div><div class="lbl">Hediye Geldi</div></div>
+    <div class="stat"><div class="num">${fmt(st.spent)}</div><div class="lbl">Toplanan Değer</div></div>
+    <div class="stat"><div class="num" style="color:var(--amber)">${st.total-st.done}</div><div class="lbl">Kalan</div></div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h2>🧺 Kategori Kırılımı</h2>
+    ${catRows}
+  </div>
+
+  ${st.total===0 ? `<div class="card"><div class="empty"><div class="big">🧺</div>Çeyiz listeniz boş.<br><b>"Çeyiz"</b> sekmesinden ilk ürünü ekleyin!</div></div>`:""}
+  `;
+}
+
+/* ====================== ÇEYİZ ====================== */
+const STATUS_META = {
+  wait:   {label:"Bekliyor",  cls:"wait"},
+  bought: {label:"Alındı",    cls:"bought"},
+  gift:   {label:"Hediyelik", cls:"gift"}
+};
+
+function viewCeyiz(){
+  const chips = [`<button class="chip ${filterCat===null?"active":""}" onclick="setFilter(null)">Tümü</button>`]
+    .concat(state.cats.map(c=>
+      `<button class="chip ${filterCat===c?"active":""}" onclick="setFilter('${c.replace(/'/g,"\\'")}')">${CAT_ICONS[c]||"📦"} ${c}</button>`));
+
+  const cats = state.cats.filter(c=>filterCat===null || c===filterCat);
+  let list = "";
+  let count = 0;
+  for(const c of cats){
+    const its = state.items.filter(i=>i.cat===c)
+      .sort((a,b)=> (b.createdAt||0)-(a.createdAt||0));
+    if(!its.length){
+      // Boş kategori: hazır liste teklifi göster
+      const ready = READY_LISTS[c];
+      if(ready){
+        list += `<div class="cat-title"><span>${CAT_ICONS[c]||"📦"} ${c}</span>
+          <button class="btn small ghost" onclick="addReadyList('${c.replace(/'/g,"\\'")}')">📋 Hazır Liste Ekle (${ready.length})</button></div>`;
+      }
+      continue;
+    }    list += `<div class="cat-title"><span>${CAT_ICONS[c]||"📦"} ${c} (${its.filter(i=>i.status!=="wait").length}/${its.length})</span></div>`;
+    list += its.map(itemRow).join("");
+    count += its.length;
+  }
+
+  return `
+    <div class="filter-row">${chips.join("")}</div>
+    ${list || `<div class="card"><div class="empty"><div class="big">💍</div>Bu kategoride henüz ürün yok.<br>Sağ alttaki <b>+</b> ile ekleyin!</div></div>`}
+  `;
+}
+function setFilter(c){ filterCat = c; render(); }
+
+function addReadyList(cat){
+  const ready = READY_LISTS[cat];
+  if(!ready) return;
+  const mevcut = state.items.filter(i=>i.cat===cat).map(i=>i.name.toLowerCase());
+  const yeni = ready.filter(n=>!mevcut.includes(n.toLowerCase()));
+  if(!yeni.length) return toast("Bu kategoriye ait hazır liste zaten ekli");
+  yeni.forEach(n=>state.items.push({id:uid(), createdAt:Date.now(), name:n, cat, price:0, status:"wait", giver:null, note:"", photo:null}));
+  save(); render();
+  toast(`📋 ${yeni.length} ürün "${cat}" kategorisine eklendi`);
+}
+
+function itemRow(i){
+  const sm = STATUS_META[i.status];
+  const giver = i.giver ? (state.guests.find(g=>g.id===i.giver)?.name || "") : "";
+  const img = i.photo ? `<img src="${i.photo}" alt="">` : "🧺";
+  return `
+  <div class="item ${i.status!=="wait"?"done":""}">
+    <div class="thumb">${img}</div>
+    <div class="info">
+      <div class="name ${i.status!=="wait"?"done-text":""}">${esc(i.name)}</div>
+      <div class="meta">${i.price? fmt(i.price)+" • ":""}${i.note? esc(i.note)+" • ":""}${giver? "🎁 "+esc(giver):""}</div>
+    </div>
+    <span class="badge ${sm.cls}">${sm.label}</span>
+    <button class="icon-btn" onclick="cycleStatus('${i.id}')" title="Durumu değiştir">🔄</button>
+    <button class="icon-btn" onclick="openItemModal('${i.id}')" title="Düzenle">✏️</button>
+    <button class="icon-btn" onclick="delItem('${i.id}')" title="Sil">🗑️</button>
+  </div>`;
+}
+function esc(s){ return String(s||"").replace(/[&<>"]/g, m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m])); }
+
+function cycleStatus(id){
+  const it = state.items.find(x=>x.id===id); if(!it) return;
+  const order = ["wait","bought","gift"];
+  it.status = order[(order.indexOf(it.status)+1)%3];
+  if(it.status!=="gift") it.giver = null;
+  save(); render(); toast("Durum: " + STATUS_META[it.status].label);
+}
+function delItem(id){
+  if(!confirm("Bu ürünü silmek istediğinize emin misiniz?")) return;
+  state.items = state.items.filter(x=>x.id!==id);
+  save(); render(); toast("Ürün silindi");
+}
+
+/* ---- Ürün modal ---- */
+let pendingPhoto = null;
+function openItemModal(id){
+  const it = id ? state.items.find(x=>x.id===id) : {name:"",cat:state.cats[0]||"",price:"",note:"",status:"wait",photo:null,giver:""};
+  pendingPhoto = it.photo || null;
+  el("modal").innerHTML = `
+    <div class="modal-head"><b>${id?"Ürünü Düzenle":"Yeni Ürün Ekle"}</b>
+      <button class="icon-btn" onclick="closeModal()">✕</button></div>
+    <form id="itemForm">
+      <label>Ürün adı *</label>
+      <input name="name" required value="${esc(it.name)}" placeholder="Örn. Nevresim takımı">
+      <div class="form-grid">
+        <div><label>Kategori</label>
+          <select name="cat">${state.cats.map(c=>`<option ${c===it.cat?"selected":""}>${c}</option>`).join("")}</select></div>
+        <div><label>Fiyat (₺)</label>
+          <input name="price" type="number" min="0" step="0.01" value="${it.price||""}" placeholder="0"></div>
+      </div>
+      <label>Durum</label>
+      <select name="status">
+        <option value="wait" ${it.status==="wait"?"selected":""}>⏳ Bekliyor</option>
+        <option value="bought" ${it.status==="bought"?"selected":""}>✅ Alındı</option>
+        <option value="gift" ${it.status==="gift"?"selected":""}>🎁 Hediyelik</option>
+      </select>
+      <div id="giverWrap" style="display:${it.status==="gift"?"block":"none"}">
+        <label>Hediye Eden (davetli)</label>
+        <select name="giver">
+          <option value="">—</option>
+          ${state.guests.map(g=>`<option value="${g.id}" ${g.id===it.giver?"selected":""}>${esc(g.name)}</option>`).join("")}
+        </select>
+      </div>
+      <label>Not</label>
+      <input name="note" value="${esc(it.note||"")}" placeholder="Marka, model, mağaza...">
+      <label>Fotoğraf</label>
+      <div style="display:flex;gap:10px;align-items:center">
+        <input type="file" accept="image/*" onchange="pickPhoto(this)" style="padding:8px">
+        <div id="photoPrev" class="thumb" style="width:44px;height:44px">${pendingPhoto?`<img src="${pendingPhoto}">`:"📷"}</div>
+      </div>
+      <div style="margin-top:16px;display:flex;gap:10px">
+        <button type="submit" class="btn" style="flex:1">💾 Kaydet</button>
+        <button type="button" class="btn ghost" onclick="closeModal()">Vazgeç</button>
+      </div>
+    </form>`;
+  openOverlay();
+  el("itemForm").addEventListener("submit", e=>{
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const data = {
+      name: f.get("name").trim(), cat: f.get("cat"),
+      price: Number(f.get("price"))||0, status: f.get("status"),
+      giver: f.get("status")==="gift" ? (f.get("giver")||null) : null,
+      note: f.get("note").trim(), photo: pendingPhoto
+    };
+    if(id){ Object.assign(state.items.find(x=>x.id===id), data); toast("Ürün güncellendi"); }
+    else { state.items.push({id:uid(), createdAt:Date.now(), ...data}); toast("Ürün eklendi 🎉"); }
+    save(); closeModal(); render();
+  });
+  el("itemForm").elements.status.addEventListener("change", e=>{
+    el("giverWrap").style.display = e.target.value==="gift" ? "block" : "none";
+  });
+}
+
+function pickPhoto(input){
+  const file = input.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e=>{
+    const img = new Image();
+    img.onload = ()=>{
+      const MAX = 500;
+      let w = img.width, h = img.height;
+      if(w>h && w>MAX){ h=h*MAX/w; w=MAX; }
+      else if(h>=w && h>MAX){ w=w*MAX/h; h=MAX; }
+      const cv = document.createElement("canvas");
+      cv.width=w; cv.height=h;
+      cv.getContext("2d").drawImage(img,0,0,w,h);
+      pendingPhoto = cv.toDataURL("image/jpeg", .72);
+      el("photoPrev").innerHTML = `<img src="${pendingPhoto}">`;
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+/* ====================== DAVETLİLER ====================== */
+function viewDavetli(){
+  if(!state.guests.length)
+    return `<div class="card"><div class="empty"><div class="big">🎁</div>Henüz davetli eklenmemiş.<br>Davetlileri ekleyip kimin ne hediye edeceğini takip edin!</div></div>`;
+  const rows = state.guests.map(g=>{
+    const gifts = state.items.filter(i=>i.giver===g.id);
+    const val = gifts.reduce((s,i)=>s+(Number(i.price)||0),0);
+    return `<div class="guest">
+      <div class="avatar">${esc(g.name.trim()[0]||"?").toUpperCase()}</div>
+      <div style="flex:1">
+        <div class="name" style="font-weight:600">${esc(g.name)}</div>
+        <div class="meta muted">${g.relation? esc(g.relation)+" • ":""}${gifts.length? gifts.map(x=>esc(x.name)).join(", ") : "Henüz hediye atanmamış"}</div>
+        ${val?`<div class="meta" style="color:var(--green);font-weight:600">${fmt(val)}</div>`:""}
+      </div>
+      <button class="icon-btn" onclick="openGuestModal('${g.id}')">✏️</button>
+      <button class="icon-btn" onclick="delGuest('${g.id}')">🗑️</button>
+    </div>`;
+  }).join("");
+  return `<div class="card"><h2>🎁 Davetliler (${state.guests.length})</h2>${rows}</div>`;
+}
+function openGuestModal(id){
+  const g = id ? state.guests.find(x=>x.id===id) : {name:"",relation:""};
+  el("modal").innerHTML = `
+    <div class="modal-head"><b>${id?"Davetliyi Düzenle":"Yeni Davetli"}</b>
+      <button class="icon-btn" onclick="closeModal()">✕</button></div>
+    <form id="guestForm">
+      <label>Ad Soyad *</label>
+      <input name="name" required value="${esc(g.name)}">
+      <label>Yakınlık / Not</label>
+      <input name="relation" value="${esc(g.relation||"")}" placeholder="Örn. Dayım, iş arkadaşı">
+      <div style="margin-top:16px;display:flex;gap:10px">
+        <button class="btn" style="flex:1">💾 Kaydet</button>
+        <button type="button" class="btn ghost" onclick="closeModal()">Vazgeç</button>
+      </div>
+    </form>`;
+  openOverlay();
+  el("guestForm").addEventListener("submit", e=>{
+    e.preventDefault();
+    const f = new FormData(e.target);
+    if(id) Object.assign(state.guests.find(x=>x.id===id), {name:f.get("name").trim(), relation:f.get("relation").trim()});
+    else state.guests.push({id:uid(), name:f.get("name").trim(), relation:f.get("relation").trim()});
+    save(); closeModal(); render(); toast("Davetli kaydedildi");
+  });
+}
+function delGuest(id){
+  if(!confirm("Bu davetliyi silmek istediğinize emin misiniz?")) return;
+  state.guests = state.guests.filter(g=>g.id!==id);
+  state.items.forEach(i=>{ if(i.giver===id) i.giver=null; });
+  save(); render(); toast("Davetli silindi");
+}
+
+/* ====================== AYARLAR ====================== */
+function viewAyar(){
+  return `
+  <div class="card">
+    <h2>👰🤵 Çift Bilgileri</h2>
+    <form id="coupleForm">
+      <div class="form-grid">
+        <div><label>Gelin</label><input name="bride" value="${esc(state.couple.bride)}"></div>
+        <div><label>Damat</label><input name="groom" value="${esc(state.couple.groom)}"></div>
+      </div>
+      <label>Düğün Tarihi</label>
+      <input name="date" type="date" value="${state.couple.date||""}">
+      <div style="margin-top:12px"><button class="btn small">💾 Kaydet</button></div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>🧺 Kategoriler</h2>
+    ${state.cats.map(c=>`
+      <div class="item" style="padding:8px 12px">
+        <span style="font-size:18px">${CAT_ICONS[c]||"📦"}</span>
+        <div class="info"><div class="name">${esc(c)}</div></div>
+        <button class="icon-btn" onclick="renameCat('${c.replace(/'/g,"\\'")}')">✏️</button>
+        <button class="icon-btn" onclick="delCat('${c.replace(/'/g,"\\'")}')">🗑️</button>
+      </div>`).join("")}
+    <div style="margin-top:12px"><button class="btn small" onclick="addCat()">＋ Kategori Ekle</button></div>
+  </div>
+
+  <div class="card">
+    <h2>📋 Hazır Çeyiz Listeleri</h2>
+    <p class="muted" style="margin-bottom:10px">Uzman rehberlerinden derlenmiş hazır listeleri tek tıkla çeyizinize ekleyin. Zaten eklenmiş olan ürünler tekrar eklenmez.</p>
+    ${["Mutfak","Yatak Odası","Banyo","Ev Tekstili","Elektronik","Diğer"].map(c=>`
+      <div class="item" style="padding:8px 12px">
+        <span style="font-size:18px">${CAT_ICONS[c]||"📦"}</span>
+        <div class="info"><div class="name">${c}</div><div class="meta">${READY_LISTS[c].length} ürün</div></div>
+        <button class="btn small ghost" onclick="addReadyList('${c}')">＋ Ekle</button>
+      </div>`).join("")}
+  </div>
+
+  <div class="card">
+    <h2>📤 Paylaş</h2>
+    <p class="muted" style="margin-bottom:10px">Listenin özetini WhatsApp veya başka bir uygulamada paylaşmak için kopyalayın.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn small" onclick="shareList()">📋 Özeti Kopyala</button>
+      <button class="btn small ghost" onclick="window.print()">🖨️ Yazdır</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>💾 Yedekle / Geri Yükle</h2>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn small" onclick="exportData()">⬇️ Yedek Al (dosya)</button>
+      <button class="btn small ghost" onclick="document.getElementById('importFile').click()">⬆️ Yedeği Yükle</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(this)">
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>⚠️ Tehlikeli Bölge</h2>
+    <button class="btn small danger" onclick="resetAll()">🗑️ Tüm Verileri Sil</button>
+  </div>`;
+}
+
+el("main").addEventListener("submit", e=>{
+  if(e.target.id==="coupleForm"){
+    e.preventDefault();
+    const f = new FormData(e.target);
+    state.couple = {bride:f.get("bride").trim(), groom:f.get("groom").trim(), date:f.get("date")};
+    save(); toast("Bilgiler kaydedildi"); render();
+  }
+});
+
+function addCat(){
+  const name = prompt("Yeni kategori adı:");
+  if(!name || !name.trim()) return;
+  if(state.cats.includes(name.trim())) return toast("Bu kategori zaten var");
+  state.cats.push(name.trim()); save(); render(); toast("Kategori eklendi");
+}
+function renameCat(old){
+  const name = prompt("Yeni ad:", old);
+  if(!name || !name.trim() || name.trim()===old) return;
+  state.items.forEach(i=>{ if(i.cat===old) i.cat=name.trim(); });
+  state.cats[state.cats.indexOf(old)] = name.trim();
+  if(filterCat===old) filterCat=name.trim();
+  save(); render();
+}
+function delCat(c){
+  const n = state.items.filter(i=>i.cat===c).length;
+  if(n && !confirm(`"${c}" kategorisinde ${n} ürün var. Silinirse ürünler de silinir. Emin misiniz?`)) return;
+  if(!n && !confirm(`"${c}" kategorisi silinsin mi?`)) return;
+  state.items = state.items.filter(i=>i.cat!==c);
+  state.cats = state.cats.filter(x=>x!==c);
+  if(filterCat===c) filterCat=null;
+  save(); render(); toast("Kategori silindi");
+}
+function openCatModal(){ addCat(); }
+
+function shareList(){
+  const st = stats();
+  const pct = st.total?Math.round(st.done/st.total*100):0;
+  let txt = `💍 ${state.couple.bride||""}${state.couple.groom?" & "+state.couple.groom:""} — Çeyiz Listesi (Çeyizinyo)\n`;
+  txt += `Durum: ${st.done}/${st.total} (%${pct})\n\n`;
+  for(const c of state.cats){
+    const its = state.items.filter(i=>i.cat===c);
+    if(!its.length) continue;
+    txt += `${CAT_ICONS[c]||"📦"} ${c}:\n`;
+    its.forEach(i=>{
+      txt += `  ${STATUS_META[i.status].label==="Bekliyor"?"⬜":(i.status==="bought"?"✅":"🎁")} ${i.name}${i.price?" ("+fmt(i.price)+")":""}\n`;
+    });
+    txt += "\n";
+  }
+  if(navigator.share){
+    navigator.share({title:"Çeyizinyo — Çeyiz Listesi", text:txt}).catch(()=>{});
+  }else{
+    navigator.clipboard.writeText(txt).then(()=>toast("Özet kopyalandı! WhatsApp'a yapıştırabilirsiniz 💕"))
+      .catch(()=>toast("Kopyalanamadı"));
+  }
+}
+function exportData(){
+  const blob = new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "ceyizinyo-yedek-" + new Date().toISOString().slice(0,10) + ".json";
+  a.click(); URL.revokeObjectURL(a.href);
+  toast("Yedek indirildi");
+}
+function importData(input){
+  const file = input.files[0]; if(!file) return;
+  const r = new FileReader();
+  r.onload = e=>{
+    try{
+      const s = JSON.parse(e.target.result);
+      if(!s.items) throw 0;
+      if(!confirm("Mevcut veriler silinip yedek yüklenecek. Devam?")) return;
+      state = s; save(); render(); toast("Yedek yüklendi ✅");
+    }catch(_){ toast("⚠️ Geçersiz yedek dosyası"); }
+  };
+  r.readAsText(file);
+  input.value="";
+}
+function resetAll(){
+  if(!confirm("TÜM çeyiz verileriniz silinecek! Emin misiniz?")) return;
+  if(!confirm("Gerçekten emin misiniz? Bu işlem geri alınamaz.")) return;
+  localStorage.removeItem(KEY);
+  state = load(); render(); toast("Her şey sıfırlandı");
+}
+
+/* ====================== MODAL / OVERLAY ====================== */
+function openOverlay(){ el("overlay").classList.add("open"); }
+function closeModal(){ el("overlay").classList.remove("open"); }
+el("overlay").addEventListener("click", e=>{ if(e.target===el("overlay")) closeModal(); });
+document.addEventListener("keydown", e=>{ if(e.key==="Escape") closeModal(); });
+
+render();
+</script>
+</body>
+</html>
