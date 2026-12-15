@@ -707,12 +707,20 @@ function viewAyar(){
   </div>
 
   <div class="card">
-    <h2>💾 Yedekle / Geri Yükle</h2>
-    <div style="display:flex;gap:10px;flex-wrap:wrap">
-      <button class="btn small" onclick="exportData()">⬇️ Yedek Al (dosya)</button>
-      <button class="btn small ghost" onclick="document.getElementById('importFile').click()">⬆️ Yedeği Yükle</button>
-      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(this)">
+    <h2>📲 İki Telefon Arasında Senkron</h2>
+    <p class="muted" style="margin-bottom:8px">Eşinizle çeyiz verilerinizi WhatsApp üzerinden paylaşın:</p>
+    <div class="muted" style="line-height:1.7;margin-bottom:12px">
+      1️⃣ Bu telefonda <b>"WhatsApp ile Gönder"</b>'e basın → eşinizi seçin → dosyayı gönderin<br>
+      2️⃣ Diğer telefonda dosyayı WhatsApp'tan <b>telefona kaydedin</b><br>
+      3️⃣ Bu uygulamada <b>"Dosyadan Yükle"</b> → dosyayı seçin → <b>çeyizler birleşir!</b> 💕
     </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn small" onclick="whatsappBackup()">📤 WhatsApp ile Gönder</button>
+      <button class="btn small ghost" onclick="document.getElementById('importFile').click()">📥 Dosyadan Yükle</button>
+      <button class="btn small ghost" onclick="exportData()">⬇️ Yedek Dosyası İndir</button>
+    </div>
+    <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importData(this)">
+    <p class="muted" style="margin-top:10px">💡 İpucu: Böylece her ikiniz de kendi telefonunuzdan ürün ekleyebilir, işaretlediğiniz "Alındı" durumları birleşir. Eşiniz yeni ürün eklediyse dosyasını yükleyin, sizinkini ona gönderin.</p>
   </div>
 
   <div class="card">
@@ -791,12 +799,71 @@ function importData(input){
     try{
       const s = JSON.parse(e.target.result);
       if(!s.items) throw 0;
-      if(!confirm("Mevcut veriler silinip yedek yüklenecek. Devam?")) return;
-      state = s; save(); render(); toast("Yedek yüklendi ✅");
+      const birlestir = confirm(
+        "📂 Yedek bulundu: " + s.items.length + " ürün\n\n" +
+        "TAMAM = İki telefonu BİRLEŞTİR (önerilen)\n" +
+        "İptal = Bu telefonun verisini komple değiştir"
+      );
+      if(birlestir){
+        mergeState(s);
+        toast("🎉 İki telefonun verileri birleştirildi!");
+      } else {
+        state = s;
+        DEFAULT_CATS.forEach(c=>{ if(!state.cats.includes(c)) state.cats.push(c); });
+        if(!state.theme) state.theme = "light";
+        save(); render(); applyTheme();
+        toast("Yedek yüklendi ✅");
+      }
     }catch(_){ toast("⚠️ Geçersiz yedek dosyası"); }
   };
   r.readAsText(file);
   input.value="";
+}
+/* İki telefonun verisini akıllıca birleştirir */
+function mergeState(incoming){
+  // Kategorileri birleştir (sıra korunur)
+  (incoming.cats||[]).forEach(c=>{ if(!state.cats.includes(c)) state.cats.push(c); });
+  // Ürünleri birleştir: aynı ürün iki telefonda da varsa tekilleştir,
+  // kim "Alındı/Hediyelik" işaretlediyse o kazanır, foto/link/not/fiyat dolu olan geçer.
+  const map = new Map();
+  state.items.forEach(i=>map.set((i.cat+"|"+i.name).toLowerCase(), i));
+  (incoming.items||[]).forEach(i=>{
+    if(!i.name || !i.cat) return;
+    const key = (i.cat+"|"+i.name).toLowerCase();
+    const mevcut = map.get(key);
+    if(!mevcut){
+      map.set(key, i);
+    } else {
+      if(i.status==="bought" && mevcut.status!=="bought") mevcut.status="bought";
+      if(i.status==="gift" && mevcut.status==="wait") mevcut.status="gift";
+      if(!mevcut.photo && i.photo) mevcut.photo = i.photo;
+      if(!mevcut.link && i.link) mevcut.link = i.link;
+      if(!mevcut.note && i.note) mevcut.note = i.note;
+      if(Number(i.price)>0 && !(Number(mevcut.price)>0)) mevcut.price = i.price;
+    }
+  });
+  state.items = Array.from(map.values());
+  // Çift bilgileri: boş olanı gelenle tamamla
+  ["bride","groom","date"].forEach(k=>{
+    if(incoming.couple && incoming.couple[k] && !state.couple[k]) state.couple[k] = incoming.couple[k];
+  });
+  save(); render(); applyTheme();
+}
+/* WhatsApp üzerinden yedek dosyası gönder */
+function whatsappBackup(){
+  const blob = new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
+  const file = new File([blob], "ceyizinyo-veri-"+new Date().toISOString().slice(0,10)+".json", {type:"application/json"});
+  if(navigator.canShare && navigator.canShare({files:[file]})){
+    navigator.share({files:[file], title:"Çeyizinyo Yedeği 💍", text:"Çeyiz verilerimiz — bu dosyayı Çeyizinyo'da 'Dosyadan Yükle' ile aç 💕"})
+      .then(()=>toast("Paylaşım menüsü açıldı — WhatsApp'ı seçin 💬"))
+      .catch(()=>{});
+  } else {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = file.name;
+    a.click(); URL.revokeObjectURL(a.href);
+    toast("Dosya indirildi — WhatsApp'tan karşı tarafa gönderin 📎");
+  }
 }
 function resetAll(){
   if(!confirm("TÜM çeyiz verileriniz silinecek! Emin misiniz?")) return;
