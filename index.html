@@ -963,13 +963,19 @@ function stopWeddingMusic(fade){
 }
 /* ---------- Ortak müzik kontrolü: tek ses kaynağı + 5 sn oto-durdurma ---------- */
 let musicStopTimer = null, appSong = null, appSongFailed = false;
+const SONG_FILES = ["muzik.mp3","zurna.mp3"]; // 0: yerel İrem Derici (PC), 1: telifsiz zurna (site)
+let songIdx = 0;
 function getAppSong(){
   if(!appSong){
-    appSong = new Audio("muzik.mp3");
+    appSong = new Audio(SONG_FILES[0]);
     appSong.volume = .8; appSong.muted = true;
     appSong.addEventListener("error", ()=>{ appSongFailed = true; });
   }
   return appSong;
+}
+function nextSongFile(){
+  if(songIdx < SONG_FILES.length-1){ songIdx++; return SONG_FILES[songIdx]; }
+  return null;
 }
 function scheduleMusicStop(ms){
   clearTimeout(musicStopTimer);
@@ -1046,11 +1052,15 @@ function toggleMusic(){
     stopAllMusicNow();
     return false;
   }
-  // 1) Yerel şarkı (PC'de)  2) YouTube klip (sitede)  3) Özgün tema
+  // 1) Yerel şarkı (PC'de) → 2) telifsiz zurna → 3) YouTube klip → 4) Özgün tema
   const s = getAppSong();
   s.muted = false; s.volume = .8;
   const p = s.play();
-  if(p) p.catch(()=>{ playYT(false); });
+  if(p) p.catch(()=>{
+    const nxt = nextSongFile();
+    if(nxt && appSongFailed){ s.src = nxt; s.muted = false; s.play().catch(()=>playYT(false)); }
+    else playYT(false);
+  });
   scheduleMusicStop(5000); // en fazla 5 sn
   return true;
 }
@@ -1175,9 +1185,22 @@ function toggleMusic(){
     if(metaOK) mutedPlayState = "blocked";
     hint.textContent = "🎵 müzik için ekrana dokunun";
   });
-  // 1.5 sn içinde ses başlamadıysa yerel dosya yok demektir (site) -> sessiz YouTube
+  // 1.5 sn içinde ses başlamadıysa: önce telifsiz zurna.mp3'ü dene, o da yoksa sessiz YouTube
   setTimeout(()=>{
     if(mutedPlayState === null){
+      const nxt = nextSongFile();
+      if(nxt && appSongFailed){
+        appSong.src = nxt; appSong.muted = true;
+        appSongFailed = false;
+        appSong.play().then(()=>{
+          mutedPlayState = "local";
+          hint.textContent = "🔊 ses için ekrana dokunun";
+        }).catch(()=>{
+          mutedPlayState = "yt";
+          playYT(true);
+        });
+        return;
+      }
       mutedPlayState = "yt";
       playYT(true);
     }
