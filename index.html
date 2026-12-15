@@ -732,6 +732,7 @@ function startWeddingMusic(){
       noteVoice(N_FREQ[n], tMel, b*BEAT*.92, .17);
       tMel += b*BEAT;
     });
+    scheduleMusicStop(5000);
     return true;
   }catch(e){ return false; }
 }
@@ -748,6 +749,37 @@ function stopWeddingMusic(fade){
   musicMaster.gain.linearRampToValueAtTime(.0001, end);
   setTimeout(stopMusicNodes, fade ? 850 : 80);
 }
+/* ---------- Ortak müzik kontrolü: tek ses kaynağı + 5 sn oto-durdurma ---------- */
+let musicStopTimer = null, appSong = null, appSongFailed = false;
+function getAppSong(){
+  if(!appSong){
+    appSong = new Audio("muzik.mp3");
+    appSong.volume = .8; appSong.muted = true;
+    appSong.addEventListener("error", ()=>{ appSongFailed = true; });
+  }
+  return appSong;
+}
+function scheduleMusicStop(ms){
+  clearTimeout(musicStopTimer);
+  musicStopTimer = setTimeout(stopAllMusicNow, ms || 5000);
+}
+function stopAllMusicNow(){
+  clearTimeout(musicStopTimer);
+  if(appSong && !appSong.paused){
+    const s = appSong;
+    (function fade(){
+      const t0 = performance.now(), v0 = s.volume;
+      (function st(){
+        const k = Math.min((performance.now()-t0)/500, 1);
+        s.volume = v0*(1-k);
+        if(k<1) requestAnimationFrame(st); else s.pause();
+      })();
+    })();
+  }
+  stopWeddingMusic(true);
+  stopYT();
+}
+
 /* ---------- YouTube resmî klip gömülü müzik (site sürümü) ---------- */
 const YT_VIDEO_ID = "mTZRQltuHRc"; // İrem Derici - Kalbimin Tek Sahibine (netd müzik resmî klibi)
 let ytPlayer = null, ytReady = false, ytRequested = false;
@@ -773,12 +805,13 @@ function playYT(muted){
         videoId: YT_VIDEO_ID,
         playerVars: {autoplay:1, controls:0, disablekb:1, fs:0, playsinline:1, mute: muted?1:0},
         events: {
-          onReady: e=>{ e.target.setVolume(80); e.target.playVideo(); },
+          onReady: e=>{ e.target.setVolume(80); e.target.playVideo(); scheduleMusicStop(5000); },
           onError: ()=>{ ytRequested = false; mutedPlayState = null; startWeddingMusic(); }
         }
       });
     } else {
       ytPlayer.seekTo(0); ytPlayer.setVolume(80); if(!muted) ytPlayer.unMute(); ytPlayer.playVideo();
+      scheduleMusicStop(5000);
     }
   });
 }
@@ -794,32 +827,18 @@ function ytActive(){
   }catch(e){ return false; }
 }
 
-let headerSong = null;
 function toggleMusic(){
   // Herhangi biri çalıyorsa hepsini sustur
-  if(musicPlaying || (headerSong && !headerSong.paused) || ytActive()){
-    stopWeddingMusic(true);
-    if(headerSong){
-      const s = headerSong;
-      (function fade(){
-        const t0 = performance.now(), v0 = s.volume;
-        (function st(){
-          const k = Math.min((performance.now()-t0)/500, 1);
-          s.volume = v0*(1-k);
-          if(k<1) requestAnimationFrame(st); else s.pause();
-        })();
-      })();
-      headerSong = null;
-    }
-    stopYT();
+  if(musicPlaying || (appSong && !appSong.paused) || ytActive()){
+    stopAllMusicNow();
     return false;
   }
   // 1) Yerel şarkı (PC'de)  2) YouTube klip (sitede)  3) Özgün tema
-  headerSong = new Audio("muzik.mp3");
-  headerSong.volume = .8;
-  headerSong.addEventListener("error", ()=>{ headerSong = null; playYT(); });
-  const p = headerSong.play();
-  if(p) p.catch(()=>{ headerSong = null; playYT(); });
+  const s = getAppSong();
+  s.muted = false; s.volume = .8;
+  const p = s.play();
+  if(p) p.catch(()=>{ playYT(false); });
+  scheduleMusicStop(5000); // en fazla 5 sn
   return true;
 }
 
@@ -885,8 +904,7 @@ function toggleMusic(){
   // ilk dokunuşta ses açılır. Yerel dosya yoksa (site) sessiz YouTube klibi çalar.
   let mutedPlayState = null; // "local" | "yt" | "blocked" | null
   let gestureDone = false, metaOK = false, soundWorks = false;
-  const song = new Audio("muzik.mp3");
-  song.volume = .8; song.muted = true;
+  const song = getAppSong();
   song.addEventListener("loadedmetadata", ()=>{ metaOK = true; });
   song.addEventListener("playing", ()=>{
     soundWorks = true;
@@ -918,7 +936,8 @@ function toggleMusic(){
   document.addEventListener("pointerdown", openSound);
   document.addEventListener("keydown", e=>{ if(e.code==="Space" || e.key===" " || e.key==="Spacebar" || e.key==="Enter") openSound(); });
 
-  // Sessiz otomatik başlatma denemesi
+  // Sessiz otomatik başlatma denemesi + en fazla 5 sn
+  scheduleMusicStop(5000);
   song.play().catch(()=>{
     // Sessiz oynatma bile engellendiyse: dokunuşta başlatılacak
     if(metaOK) mutedPlayState = "blocked";
@@ -931,15 +950,6 @@ function toggleMusic(){
       playYT(true);
     }
   }, 1500);
-
-  function fadeSongOut(){
-    const t0 = performance.now(), v0 = song.volume;
-    (function step(){
-      const k = Math.min((performance.now()-t0)/600, 1);
-      song.volume = v0*(1-k);
-      if(k<1) requestAnimationFrame(step); else song.pause();
-    })();
-  }
 
   // Balonlar
   const balloonInt = setInterval(()=>{
