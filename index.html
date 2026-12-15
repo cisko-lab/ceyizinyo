@@ -882,13 +882,19 @@ function toggleMusic(){
   const confettiInt = setInterval(()=>burst(Math.random()*W, H*(.2+Math.random()*.3), 22), 750);
 
   // Müzik: uygulama açılır açılmaz SESSİZ başlar (tarayıcı izin verir),
-  // ilk dokunuşta ses açılır. Hiçbiri başlamazsa ilk dokunuşta çalmaya başlar.
+  // ilk dokunuşta ses açılır. Yerel dosya yoksa (site) sessiz YouTube klibi çalar.
   let mutedPlayState = null; // "local" | "yt" | "blocked" | null
-  let musicStarted = false, gestureDone = false, metaOK = false;
+  let gestureDone = false, metaOK = false, soundWorks = false;
   const song = new Audio("muzik.mp3");
   song.volume = .8; song.muted = true;
   song.addEventListener("loadedmetadata", ()=>{ metaOK = true; });
-  song.addEventListener("error", ()=>{ mutedPlayState = "blocked"; });
+  song.addEventListener("playing", ()=>{
+    soundWorks = true;
+    if(mutedPlayState === "yt") stopYT(); // şarkı net-ok ise YT'yi bırak
+    mutedPlayState = "local";
+    hint.textContent = "🔊 ses için ekrana dokunun";
+  });
+  song.addEventListener("error", ()=>{ metaOK = false; });
 
   function openSound(){
     if(gestureDone) return;
@@ -900,6 +906,9 @@ function toggleMusic(){
     } else if(mutedPlayState === "blocked"){
       if(metaOK){ song.muted = false; song.play().catch(()=>{ playYT(false); }); }
       else playYT(false);
+    } else if(!metaOK){
+      mutedPlayState = "yt";
+      playYT(false);
     } else {
       startWeddingMusic();
     }
@@ -909,22 +918,19 @@ function toggleMusic(){
   document.addEventListener("pointerdown", openSound);
   document.addEventListener("keydown", e=>{ if(e.code==="Space" || e.key===" " || e.key==="Spacebar" || e.key==="Enter") openSound(); });
 
-  musicStarted = true;
-  song.play().then(()=>{
-    mutedPlayState = "local";
-    hint.textContent = "🔊 ses için ekrana dokunun";
-  }).catch(()=>{
-    // Ses tamamen engellendi: kullanıcı dokununca başlatacağız
+  // Sessiz otomatik başlatma denemesi
+  song.play().catch(()=>{
+    // Sessiz oynatma bile engellendiyse: dokunuşta başlatılacak
     if(metaOK) mutedPlayState = "blocked";
     hint.textContent = "🎵 müzik için ekrana dokunun";
   });
-  // Dosya 1 sn içinde yüklenmediyse site demektir -> sessiz YouTube başlat
+  // 1.5 sn içinde ses başlamadıysa yerel dosya yok demektir (site) -> sessiz YouTube
   setTimeout(()=>{
-    if(mutedPlayState !== "local"){
+    if(mutedPlayState === null){
       mutedPlayState = "yt";
       playYT(true);
     }
-  }, 1000);
+  }, 1500);
 
   function fadeSongOut(){
     const t0 = performance.now(), v0 = song.volume;
