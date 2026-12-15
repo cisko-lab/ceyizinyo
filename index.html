@@ -349,6 +349,22 @@ function visualFor(name){
 
 let state = load();
 
+/* Başlangıçta otomatik gelen ürünler (ikisinin de ortak alım listesi) */
+const DEFAULT_ITEMS = [
+  { name:"Lava Döküm Yuvarlak Tencere 24 cm", cat:"Mutfak", status:"bought", price:0,
+    note:"", photo:null,
+    link:"https://www.trendyol.com/lava/dokum-yuvarlak-tencere-trendy-cap-o-24cm-p-6277356?boutiqueId=61&merchantId=109523&adjust_t=25l4ri4o_25q1bx32&adjust_tracker_limit=999999999&utm_term=23309424&link_userID=23309424&timestamp=1797365026&adjust_adgroup=all&link_contentid=6277356&adjust_campaign=product_free_202612152029_TR&utm_source=share&utm_medium=product_free&utm_campaign=6277356&adjust_creative=all" }
+];
+/* Her cihazda bir kez eklenir; kullanıcı sonra silse bile geri gelmez */
+function seedDefaults(s){
+  if(s.defaultsDone) return;
+  const base = Date.now();
+  DEFAULT_ITEMS.forEach((d,idx)=>{
+    const var_mi = s.items.some(i=>(i.cat+"|"+i.name).toLowerCase() === (d.cat+"|"+d.name).toLowerCase());
+    if(!var_mi) s.items.push(Object.assign({}, d, { id: uid()+idx, createdAt: base+idx }));
+  });
+  s.defaultsDone = true;
+}
 function load(){
   try{
     const s = JSON.parse(localStorage.getItem(KEY));
@@ -368,15 +384,18 @@ function load(){
       // Eski kayıtlara eklenme zamanı ekle (sıralama için)
       const base = Date.now();
       s.items.forEach((i,idx)=>{ if(!i.createdAt) i.createdAt = base + idx; });
+      seedDefaults(s);
       return s;
     }
   }catch(e){}
-  return {
+  const yeni = {
     items: [], guests: [],
     cats: [...DEFAULT_CATS],
     couple: {bride:"Beyza", groom:"İsmetcan", date:""},
     theme: "light"
   };
+  seedDefaults(yeni);
+  return yeni;
 }
 function save(){
   try{ localStorage.setItem(KEY, JSON.stringify(state)); }
