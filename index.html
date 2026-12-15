@@ -760,7 +760,7 @@ function loadYTApi(cb){
   s.onerror = ()=>{ ytReady = false; startWeddingMusic(); }; // internet yoksa özgün tema
   document.head.appendChild(s);
 }
-function playYT(){
+function playYT(muted){
   if(ytRequested) return;
   ytRequested = true;
   loadYTApi(()=>{
@@ -771,14 +771,14 @@ function playYT(){
       document.body.appendChild(host);
       ytPlayer = new YT.Player("ytHost", {
         videoId: YT_VIDEO_ID,
-        playerVars: {autoplay:1, controls:0, disablekb:1, fs:0, playsinline:1},
+        playerVars: {autoplay:1, controls:0, disablekb:1, fs:0, playsinline:1, mute: muted?1:0},
         events: {
           onReady: e=>{ e.target.setVolume(80); e.target.playVideo(); },
-          onError: ()=>{ ytRequested = false; startWeddingMusic(); }
+          onError: ()=>{ ytRequested = false; mutedPlayState = null; startWeddingMusic(); }
         }
       });
     } else {
-      ytPlayer.seekTo(0); ytPlayer.setVolume(80); ytPlayer.playVideo();
+      ytPlayer.seekTo(0); ytPlayer.setVolume(80); if(!muted) ytPlayer.unMute(); ytPlayer.playVideo();
     }
   });
 }
@@ -881,50 +881,51 @@ function toggleMusic(){
   burst(W/2, H*.35, 90);
   const confettiInt = setInterval(()=>burst(Math.random()*W, H*(.2+Math.random()*.3), 22), 750);
 
-  // Müzik: önce yerel şarkı (muzik.mp3), sitede dosya yoksa YouTube resmî klibi,
-  // o da açılmazsa özgün tema. Tarayıcı sesi engellerse ilk dokunuşta başlar.
-  let songOk = null;     // null=bilinmiyor, true=yerel şarkı, false=dosya yok
-  let musicStarted = false;
-  let gestureDone = false;
+  // Müzik: uygulama açılır açılmaz SESSİZ başlar (tarayıcı izin verir),
+  // ilk dokunuşta ses açılır. Hiçbiri başlamazsa ilk dokunuşta çalmaya başlar.
+  let mutedPlayState = null; // "local" | "yt" | "blocked" | null
+  let musicStarted = false, gestureDone = false, metaOK = false;
   const song = new Audio("muzik.mp3");
-  song.volume = .8;
-  song.addEventListener("error", ()=>{ songOk = false; });
-  let metaOK = false;
+  song.volume = .8; song.muted = true;
   song.addEventListener("loadedmetadata", ()=>{ metaOK = true; });
+  song.addEventListener("error", ()=>{ mutedPlayState = "blocked"; });
 
-  function musicUnlock(){
+  function openSound(){
     if(gestureDone) return;
     gestureDone = true;
-    if(metaOK || songOk === null && metaOK !== false){
-      song.play().then(()=>{ songOk = true; hint.textContent = "geçmek için Geç ➜"; })
-                 .catch(()=>{ songOk = false; playYT(); });
+    if(mutedPlayState === "local"){
+      song.muted = false;
+    } else if(mutedPlayState === "yt"){
+      try{ ytPlayer.unMute(); ytPlayer.setVolume(80); ytPlayer.playVideo(); }catch(e){}
+    } else if(mutedPlayState === "blocked"){
+      if(metaOK){ song.muted = false; song.play().catch(()=>{ playYT(false); }); }
+      else playYT(false);
     } else {
-      songOk = false;
-      playYT();
+      startWeddingMusic();
     }
+    hint.textContent = "geçmek için Geç ➜";
   }
-  splash.addEventListener("click", musicUnlock);
-  document.addEventListener("keydown", e=>{ if(e.code==="Space" || e.key==="Enter"){ if(!gestureDone) musicUnlock(); } });
+  splash.addEventListener("click", openSound);
+  document.addEventListener("pointerdown", openSound);
+  document.addEventListener("keydown", e=>{ if(e.code==="Space" || e.key===" " || e.key==="Spacebar" || e.key==="Enter") openSound(); });
 
-  function musicBegin(){
-    if(musicStarted) return;
-    musicStarted = true;
-    song.play().then(()=>{
-      songOk = true;
-      hint.textContent = "geçmek için Geç ➜";
-    }).catch(()=>{
-      hint.textContent = "🎵 müziği başlatmak için ekrana dokunun";
-    });
-    // 1.2 sn içinde yüklenmediyse dosya yok demektir (site) -> YouTube yolunu hazırla
-    setTimeout(()=>{ if(songOk !== true && !metaOK) songOk = false; }, 1200);
-  }
-  musicBegin();
+  musicStarted = true;
+  song.play().then(()=>{
+    mutedPlayState = "local";
+    hint.textContent = "🔊 ses için ekrana dokunun";
+  }).catch(()=>{
+    // Ses tamamen engellendi: kullanıcı dokununca başlatacağız
+    if(metaOK) mutedPlayState = "blocked";
+    hint.textContent = "🎵 müzik için ekrana dokunun";
+  });
+  // Dosya 1 sn içinde yüklenmediyse site demektir -> sessiz YouTube başlat
+  setTimeout(()=>{
+    if(mutedPlayState !== "local"){
+      mutedPlayState = "yt";
+      playYT(true);
+    }
+  }, 1000);
 
-  function stopAllMusic(){
-    try{ fadeSongOut(); }catch(e){}
-    stopWeddingMusic(true);
-    stopYT();
-  }
   function fadeSongOut(){
     const t0 = performance.now(), v0 = song.volume;
     (function step(){
