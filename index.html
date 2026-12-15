@@ -362,6 +362,9 @@ function load(){
       // Yeni varsayılan kategoriler eksikse ekle
       DEFAULT_CATS.forEach(c=>{ if(!s.cats.includes(c)) s.cats.push(c); });
       if(!s.theme) s.theme = "light";
+      // Çift isimleri boşsa otomatik doldur
+      if(!s.couple) s.couple = {};
+      if(!s.couple.bride && !s.couple.groom){ s.couple.bride = "Beyza"; s.couple.groom = "İsmetcan"; }
       // Eski kayıtlara eklenme zamanı ekle (sıralama için)
       const base = Date.now();
       s.items.forEach((i,idx)=>{ if(!i.createdAt) i.createdAt = base + idx; });
@@ -371,7 +374,7 @@ function load(){
   return {
     items: [], guests: [],
     cats: [...DEFAULT_CATS],
-    couple: {bride:"", groom:"", date:""},
+    couple: {bride:"Beyza", groom:"İsmetcan", date:""},
     theme: "light"
   };
 }
@@ -453,6 +456,7 @@ function viewOzet(){
 
   return `
   <div class="card" style="text-align:center">
+    ${(state.couple.bride || state.couple.groom) ? `<div style="font-size:20px;font-weight:800;color:var(--rose);margin-bottom:4px">${esc(state.couple.bride)} 💕 ${esc(state.couple.groom)}</div>` : ""}
     <h2>✨ Hazırlık Durumu</h2>
     <div style="font-size:34px;font-weight:800;color:var(--rose)">${pct}%</div>
     <div class="muted">çeyiz tamamlandı</div>
