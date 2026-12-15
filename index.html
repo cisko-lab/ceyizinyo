@@ -110,14 +110,6 @@
   }
   .modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
   .modal-head b{font-size:17px}
-  .guest{
-    display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);
-    border-radius:12px;padding:12px;margin-bottom:8px
-  }
-  .guest .avatar{
-    width:44px;height:44px;border-radius:50%;background:var(--rose-light);color:var(--rose);
-    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;flex-shrink:0
-  }
   .toast{
     position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;
     padding:10px 20px;border-radius:24px;font-size:13px;z-index:99;opacity:0;transition:opacity .3s;pointer-events:none
@@ -185,7 +177,6 @@
 <nav>
   <button data-tab="ozet" class="active">📊 Özet</button>
   <button data-tab="ceyiz">🧺 Çeyiz</button>
-  <button data-tab="davetli">🎁 Davetliler</button>
   <button data-tab="ayar">⚙️ Ayarlar</button>
 </nav>
 
@@ -304,7 +295,6 @@ document.querySelectorAll("nav button").forEach(b=>{
 
 document.getElementById("fab").addEventListener("click", ()=>{
   if(activeTab==="ozet") activeTab="ceyiz", render();
-  else if(activeTab==="davetli") openGuestModal();
   else if(activeTab==="ayar") openCatModal();
   else openItemModal();
 });
@@ -315,7 +305,6 @@ function render(){
   el("main").innerHTML =
     activeTab==="ozet"    ? viewOzet()    :
     activeTab==="ceyiz"   ? viewCeyiz()   :
-    activeTab==="davetli" ? viewDavetli() :
                             viewAyar();
   const fab = el("fab");
   fab.classList.toggle("show", activeTab!=="ozet");
@@ -420,14 +409,13 @@ function addReadyList(cat){
 
 function itemRow(i){
   const sm = STATUS_META[i.status];
-  const giver = i.giver ? (state.guests.find(g=>g.id===i.giver)?.name || "") : "";
   const img = i.photo ? `<img src="${i.photo}" alt="">` : "🧺";
   return `
   <div class="item ${i.status!=="wait"?"done":""}">
     <div class="thumb">${img}</div>
     <div class="info">
       <div class="name ${i.status!=="wait"?"done-text":""}">${esc(i.name)}</div>
-      <div class="meta">${i.price? fmt(i.price)+" • ":""}${i.note? esc(i.note)+" • ":""}${giver? "🎁 "+esc(giver):""}</div>
+      <div class="meta">${i.price? fmt(i.price)+" • ":""}${i.note? esc(i.note):""}</div>
     </div>
     <span class="badge ${sm.cls}">${sm.label}</span>
     <button class="icon-btn" onclick="cycleStatus('${i.id}')" title="Durumu değiştir">🔄</button>
@@ -441,7 +429,6 @@ function cycleStatus(id){
   const it = state.items.find(x=>x.id===id); if(!it) return;
   const order = ["wait","bought","gift"];
   it.status = order[(order.indexOf(it.status)+1)%3];
-  if(it.status!=="gift") it.giver = null;
   save(); render(); toast("Durum: " + STATUS_META[it.status].label);
 }
 function delItem(id){
@@ -453,7 +440,7 @@ function delItem(id){
 /* ---- Ürün modal ---- */
 let pendingPhoto = null;
 function openItemModal(id){
-  const it = id ? state.items.find(x=>x.id===id) : {name:"",cat:state.cats[0]||"",price:"",note:"",status:"wait",photo:null,giver:""};
+  const it = id ? state.items.find(x=>x.id===id) : {name:"",cat:state.cats[0]||"",price:"",note:"",status:"wait",photo:null};
   pendingPhoto = it.photo || null;
   el("modal").innerHTML = `
     <div class="modal-head"><b>${id?"Ürünü Düzenle":"Yeni Ürün Ekle"}</b>
@@ -473,13 +460,6 @@ function openItemModal(id){
         <option value="bought" ${it.status==="bought"?"selected":""}>✅ Alındı</option>
         <option value="gift" ${it.status==="gift"?"selected":""}>🎁 Hediyelik</option>
       </select>
-      <div id="giverWrap" style="display:${it.status==="gift"?"block":"none"}">
-        <label>Hediye Eden (davetli)</label>
-        <select name="giver">
-          <option value="">—</option>
-          ${state.guests.map(g=>`<option value="${g.id}" ${g.id===it.giver?"selected":""}>${esc(g.name)}</option>`).join("")}
-        </select>
-      </div>
       <label>Not</label>
       <input name="note" value="${esc(it.note||"")}" placeholder="Marka, model, mağaza...">
       <label>Fotoğraf</label>
@@ -499,15 +479,11 @@ function openItemModal(id){
     const data = {
       name: f.get("name").trim(), cat: f.get("cat"),
       price: Number(f.get("price"))||0, status: f.get("status"),
-      giver: f.get("status")==="gift" ? (f.get("giver")||null) : null,
       note: f.get("note").trim(), photo: pendingPhoto
     };
     if(id){ Object.assign(state.items.find(x=>x.id===id), data); toast("Ürün güncellendi"); }
     else { state.items.push({id:uid(), createdAt:Date.now(), ...data}); toast("Ürün eklendi 🎉"); }
     save(); closeModal(); render();
-  });
-  el("itemForm").elements.status.addEventListener("change", e=>{
-    el("giverWrap").style.display = e.target.value==="gift" ? "block" : "none";
   });
 }
 
@@ -530,57 +506,6 @@ function pickPhoto(input){
     img.src = e.target.result;
   };
   reader.readAsDataURL(file);
-}
-
-/* ====================== DAVETLİLER ====================== */
-function viewDavetli(){
-  if(!state.guests.length)
-    return `<div class="card"><div class="empty"><div class="big">🎁</div>Henüz davetli eklenmemiş.<br>Davetlileri ekleyip kimin ne hediye edeceğini takip edin!</div></div>`;
-  const rows = state.guests.map(g=>{
-    const gifts = state.items.filter(i=>i.giver===g.id);
-    const val = gifts.reduce((s,i)=>s+(Number(i.price)||0),0);
-    return `<div class="guest">
-      <div class="avatar">${esc(g.name.trim()[0]||"?").toUpperCase()}</div>
-      <div style="flex:1">
-        <div class="name" style="font-weight:600">${esc(g.name)}</div>
-        <div class="meta muted">${g.relation? esc(g.relation)+" • ":""}${gifts.length? gifts.map(x=>esc(x.name)).join(", ") : "Henüz hediye atanmamış"}</div>
-        ${val?`<div class="meta" style="color:var(--green);font-weight:600">${fmt(val)}</div>`:""}
-      </div>
-      <button class="icon-btn" onclick="openGuestModal('${g.id}')">✏️</button>
-      <button class="icon-btn" onclick="delGuest('${g.id}')">🗑️</button>
-    </div>`;
-  }).join("");
-  return `<div class="card"><h2>🎁 Davetliler (${state.guests.length})</h2>${rows}</div>`;
-}
-function openGuestModal(id){
-  const g = id ? state.guests.find(x=>x.id===id) : {name:"",relation:""};
-  el("modal").innerHTML = `
-    <div class="modal-head"><b>${id?"Davetliyi Düzenle":"Yeni Davetli"}</b>
-      <button class="icon-btn" onclick="closeModal()">✕</button></div>
-    <form id="guestForm">
-      <label>Ad Soyad *</label>
-      <input name="name" required value="${esc(g.name)}">
-      <label>Yakınlık / Not</label>
-      <input name="relation" value="${esc(g.relation||"")}" placeholder="Örn. Dayım, iş arkadaşı">
-      <div style="margin-top:16px;display:flex;gap:10px">
-        <button class="btn" style="flex:1">💾 Kaydet</button>
-        <button type="button" class="btn ghost" onclick="closeModal()">Vazgeç</button>
-      </div>
-    </form>`;
-  openOverlay();
-  el("guestForm").addEventListener("submit", e=>{
-    e.preventDefault();
-    const f = new FormData(e.target);
-    if(id) Object.assign(state.guests.find(x=>x.id===id), {name:f.get("name").trim(), relation:f.get("relation").trim()});
-    else state.guests.push({id:uid(), name:f.get("name").trim(), relation:f.get("relation").trim()});
-    save(); closeModal(); render(); toast("Davetli kaydedildi");
-  });
-}
-function delGuest(id){
-  if(!confirm("Bu davetliyi silmek istediğinize emin misiniz?")) return;
-  state.guests = state.guests.filter(g=>g.id!==id);
-  state.items.forEach(i=>{ if(i.giver===id) i.giver=null; });
-  save(); render(); toast("Davetli silindi");
 }
 
 /* ====================== AYARLAR ====================== */
