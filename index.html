@@ -280,6 +280,73 @@ const READY_LISTS = {
   ]
 };
 
+/* Ürün görselleri: her hazır liste ürünü için özel ikon */
+const ITEM_VISUALS = {
+  // Mutfak
+  "Tencere seti (çelik/granit)":"🍲","Düdüklü tencere":"🥘","Tava seti (küçük/orta/büyük)":"🍳",
+  "Derin tava / wok":"🍛","Fırın tepsisi":"🥐","Borcam fırın kabı":"🥧","Kek kalıbı":"🧁",
+  "Yemek takımı (12 kişilik)":"🍽️","Misafir yemek takımı":"🥂","Kahvaltı takımı":"🧇",
+  "Çatal kaşık bıçak takımı":"🍴","Bıçak seti (şef/sebze/ekmek)":"🔪","Kesme tahtaları":"🥒",
+  "Su bardağı seti":"🥛","Çay bardağı takımı":"🍵","Türk kahvesi fincan takımı":"☕",
+  "Kupa bardaklar":"🥤","Çaydanlık":"🫖","Cezve":"🧋","Çay makinesi":"♨️",
+  "Türk kahvesi makinesi":"☕","Kettle (su ısıtıcı)":"🚰","Tost makinesi":"🥪",
+  "Blender / el blenderı":"🧃","Mikser":"🌀","Mutfak robotu":"🤖",
+  "Servis tabakları":"🥙","Salata kasesi":"🥗","Çerezlik kaseler":"🥜",
+  "Sosluk ve baharatlık seti":"🌶️","Tuzluk biberlik":"🧂","Şekerlik":"🍬",
+  "Sürahi / karaf":"🍷","Karıştırma kapları":"🥣","Süzgeç ve kevgir":"🥄",
+  "Kepçe, spatula, maşa seti":"🥢","Rende, soyacak, sarımsak ezici":"🥕","Limon sıkacağı":"🍋",
+  "Ölçü kabı ve mutfak terazisi":"⚖️","Saklama kapları seti":"🫙","Erzak kavanozları":"🥫",
+  "Baharatlık seti":"🌿","Nihale ve fırın eldiveni":"🧤","Mutfak halısı":"🟪",
+  "Mutfak perdesi":"🪟","Masa örtüsü ve runner":"🧵","Amerikan servisler":"🟨",
+  "Kurulama bezi seti":"🧽",
+  // Yatak Odası
+  "Yatak ve baza":"🛏️","Yatak odası takımı (komodin/şifonyer)":"🗄️","Gardırop":"🚪",
+  "Yorgan ve yastıklar":"🛌","Alez":"🛏️","Nevresim takımı (2-4 adet)":"🧸",
+  "Pike takımı":"🪡","Yatak örtüsü":"🛏️","Battaniye":"🫂","Yastık kılıfı takımı":"🛌",
+  "Komodin lambası / abajur":"💡","Avize":"🕯️","Yatak odası halısı":"🟫",
+  "Perde ve tül":"🪟","Makyaj masası":"💄",
+  // Banyo
+  "Havlu seti (yüz/el/ayak)":"🧖","Bornoz takımı":"🧖‍♀️","Banyo halısı":"🟫",
+  "Banyo paspası seti":"🧼","WC takımı":"🚽","Sabunluk ve diş fırçalık":"🪥",
+  "Aksesuar seti":"🫧","Banyo rafı / dolabı":"🗄️","Ayna":"🪞","Çöp kovası":"🗑️",
+  "Tuvalet fırçası":"🪠","Saç kurutma makinesi":"🪮","Banyo perdesi":"🚿",
+  "Kişisel bakım seti (makas/cımbız)":"💅",
+  // Ev Tekstili
+  "Salon halı":"🟪","Perde ve tül takımı":"🪟","Koltuk örtüsü / şal":"🛋️",
+  "Dekoratif yastıklar":"🧸","Masa örtüsü seti":"🕯️","Runner":"🟨",
+  "Amerikan servis":"🟨","Peçete seti":"🧻","Kilim":"🧶","Seccade":"🕌",
+  // Elektronik
+  "Çamaşır makinesi":"🧺","Bulaşık makinesi":"🫧","Buzdolabı":"🧊",
+  "Fırın / ocak (ankastre)":"🔥","Mikrodalga fırın":"⏲️","Süpürge":"🧹",
+  "Ütü ve ütü masası":"👕","Televizyon":"📺","Vantilatör / klima":"🌬️","Su sebili":"💧",
+  // Diğer
+  "Temizlik seti (paspas/kova)":"🪣","Çamaşır sepeti":"🧺","El aleti seti":"🔧",
+  "Duvar saati":"🕰️","Ayna":"🪞","Şemsiye":"☂️",
+  // Gelin Takısı
+  "Gelinlik / kaftan":"👰","Duvak ve taç":"👑","İç giyim seti (bianco)":"🤍",
+  "Takı seti":"💍","Topuklu ayakkabı":"👠","Gelin terliği":"🥿",
+  "Bakır çeyiz sandığı":"🧳","İğnelik / setrane setleri":"🪡","Kına seti":"💃"
+};
+/* Kullanıcının kendi eklediği ürünler için anahtar kelime eşleşmesi */
+const VISUAL_KEYWORDS = [
+  ["tencere","🍲"],["tava","🍳"],["tabak","🍽️"],["bardak","🥛"],["fincan","☕"],
+  ["çay","🍵"],["kahve","☕"],["havlu","🧖"],["yatak","🛏️"],["nevresim","🛏️"],
+  ["yorgan","🛌"],["yastık","🛌"],["perde","🪟"],["halı","🟪"],["kilim","🧶"],
+  ["çamaşır makinesi","🧺"],["bulaşık","🫧"],["buzdolabı","🧊"],["süpürge","🧹"],
+  ["ütü","👕"],["televizyon","📺"],["tv","📺"],["blender","🧃"],["mikser","🌀"],
+  ["tost","🥪"],["setrane","🪡"],["iğnelik","🪡"],["gelinlik","👰"],["takı","💍"],
+  ["peçete","🧻"],["masa örtüsü","🕯️"],["saklama","🫙"],["kavanoz","🥫"],["baharat","🌿"],
+  ["bıçak","🔪"],["kaşık","🥄"],["çatal","🍴"],["kevgir","🥄"],
+  ["seccade","🕌"],["avize","🕯️"],["abajur","💡"],["ayna","🪞"],["şemsiye","☂️"],
+  ["saat","🕰️"],["kova","🪣"],["paspas","🪣"],["terlik","🥿"],["ayakkabı","👠"]
+];
+function visualFor(name){
+  const n = String(name||"").toLowerCase();
+  if(ITEM_VISUALS[name]) return ITEM_VISUALS[name];
+  for(const [k,v] of VISUAL_KEYWORDS){ if(n.includes(k)) return v; }
+  return "🧺";
+}
+
 let state = load();
 
 function load(){
@@ -469,7 +536,7 @@ function readyPanel(cat){
   return `<div class="ready-panel">` +
     ready.map(n=>{
       const added = mevcut.has(n.toLowerCase());
-      return `<button class="ready-item ${added?"added":""}" ${added?"disabled":""} onclick="addReadyItem('${q(cat)}','${q(n)}')">${added?"✓ ":"＋"}${esc(n)}</button>`;
+      return `<button class="ready-item ${added?"added":""}" ${added?"disabled":""} onclick="addReadyItem('${q(cat)}','${q(n)}')">${added?"✓":"＋"} ${visualFor(n)} ${esc(n)}</button>`;
     }).join("") +
     `<button class="ready-all" onclick="addReadyList('${q(cat)}')">⬇ Tümünü Ekle (${ready.length})</button>` +
     `</div>`;
@@ -487,7 +554,7 @@ function addReadyList(cat){
 
 function itemRow(i){
   const sm = STATUS_META[i.status];
-  const img = i.photo ? `<img src="${i.photo}" alt="">` : "🧺";
+  const img = i.photo ? `<img src="${i.photo}" alt="">` : `<span style="font-size:30px;line-height:1">${visualFor(i.name)}</span>`;
   return `
   <div class="item ${i.status!=="wait"?"done":""}">
     <div class="thumb">${img}</div>
