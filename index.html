@@ -932,6 +932,9 @@ function toggleMusic(){
     }
   }, 1500);
 
+  // Hata ayıklama kancası (geçici)
+  window.__musicDbg = ()=>({mutedPlayState, gestureDone, metaOK, soundWorks});
+
   function fadeSongOut(){
     const t0 = performance.now(), v0 = song.volume;
     (function step(){
