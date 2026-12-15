@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Çeyizinyo 💍 — Çeyiz Takip</title>
+<link rel="icon" type="image/jpeg" href="logo.jpg">
+<link rel="apple-touch-icon" href="logo.jpg">
 <style>
   :root{
     --rose:#e05780; --rose-dark:#c2416a; --rose-light:#fdeef3;
@@ -130,13 +132,52 @@
     box-shadow:0 6px 16px rgba(224,87,128,.4);display:none
   }
   .fab.show{display:block}
+
+/* ================= AÇILIŞ EKRANI ================= */
+#splash{
+  position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:linear-gradient(165deg,#fdeef3 0%,#f6c6d7 50%,#d64f78 100%);overflow:hidden;
+  transition:opacity .8s ease;cursor:pointer
+}
+#splash.hide{opacity:0;pointer-events:none}
+#confettiCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
+.splash-inner{position:relative;z-index:5;text-align:center;animation:popIn 1s cubic-bezier(.2,1.4,.4,1)}
+.splash-inner .photo{
+  width:min(44vw,250px);height:min(44vw,250px);border-radius:50%;object-fit:cover;object-position:50% 22%;
+  border:6px solid #fff;box-shadow:0 14px 44px rgba(160,40,90,.5),0 0 0 12px rgba(255,255,255,.3)
+}
+.splash-title{font-size:36px;font-weight:800;color:#fff;margin-top:20px;letter-spacing:1px;text-shadow:0 3px 14px rgba(150,40,80,.55)}
+.splash-sub{color:#fff;opacity:.92;font-size:14px;margin-top:6px;font-weight:600}
+@keyframes popIn{0%{transform:scale(.55);opacity:0}60%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
+.balloon{position:absolute;bottom:-90px;z-index:2;line-height:1;animation:rise linear forwards;pointer-events:none}
+@keyframes rise{
+  0%{transform:translateY(0) translateX(0) rotate(-5deg);opacity:0}
+  8%{opacity:1}
+  50%{transform:translateY(-55vh) translateX(18px) rotate(4deg)}
+  100%{transform:translateY(-115vh) translateX(-12px) rotate(-4deg);opacity:.96}
+}
+.skip-hint{position:absolute;bottom:20px;left:0;right:0;text-align:center;color:#fff;opacity:.7;font-size:12px;z-index:5}
 </style>
 </head>
 <body>
 
+<!-- AÇILIŞ EKRANI -->
+<div id="splash">
+  <canvas id="confettiCanvas"></canvas>
+  <div class="splash-inner">
+    <img class="photo" src="logo.jpg" alt="Çeyizinyo">
+    <div class="splash-title">Çeyizinyo 💍</div>
+    <div class="splash-sub">Çeyizinizi tek yerden takip edin</div>
+  </div>
+  <div class="skip-hint">geçmek için dokunun</div>
+</div>
+
 <header>
-  <div class="logo">Çeyizinyo 💍
-    <small>Çeyizinizi tek yerden takip edin</small>
+  <div class="logo" style="display:flex;align-items:center;gap:12px">
+    <img src="logo.jpg" alt="logo" style="width:46px;height:46px;border-radius:50%;object-fit:cover;object-position:50% 22%;border:2px solid rgba(255,255,255,.85);box-shadow:0 2px 10px rgba(0,0,0,.25);flex-shrink:0">
+    <span>Çeyizinyo 💍
+      <small>Çeyizinizi tek yerden takip edin</small>
+    </span>
   </div>
 </header>
 
@@ -693,6 +734,92 @@ function openOverlay(){ el("overlay").classList.add("open"); }
 function closeModal(){ el("overlay").classList.remove("open"); }
 el("overlay").addEventListener("click", e=>{ if(e.target===el("overlay")) closeModal(); });
 document.addEventListener("keydown", e=>{ if(e.key==="Escape") closeModal(); });
+
+/* ====================== AÇILIŞ EKRANI (SPLASH) ====================== */
+(function(){
+  const splash = el("splash");
+  const canvas = el("confettiCanvas");
+  const ctx = canvas.getContext("2d");
+  let W, H, parts = [];
+  function resize(){ W = canvas.width = innerWidth; H = canvas.height = innerHeight; }
+  resize(); addEventListener("resize", resize);
+
+  const COLORS = ["#e05780","#f4a6c1","#ffd35c","#7fd1ae","#9db8f5","#ffffff","#ff8fab"];
+
+  function burst(x, y, n){
+    for(let i=0;i<n;i++){
+      parts.push({
+        x, y,
+        vx:(Math.random()-.5)*10,
+        vy:-(Math.random()*7+3),
+        g:.24,
+        s:Math.random()*7+4,
+        c:COLORS[Math.floor(Math.random()*COLORS.length)],
+        r:Math.random()*Math.PI,
+        vr:(Math.random()-.5)*.35,
+        life:1,
+        shape:Math.random()<.3?"heart":"rect"
+      });
+    }
+  }
+
+  function tick(){
+    ctx.clearRect(0,0,W,H);
+    parts = parts.filter(p=>p.life>0 && p.y<H+50);
+    for(const p of parts){
+      p.x+=p.vx; p.y+=p.vy; p.vy+=p.g; p.r+=p.vr; p.vx*=.99; p.life-=.004;
+      ctx.save();
+      ctx.translate(p.x,p.y); ctx.rotate(p.r);
+      ctx.globalAlpha = Math.max(p.life,0);
+      ctx.fillStyle = p.c;
+      if(p.shape==="heart"){
+        const s=p.s/10;
+        ctx.beginPath();
+        ctx.moveTo(0,4*s);
+        ctx.bezierCurveTo(-6*s,-2*s,-3.5*s,-8*s,0,-3*s);
+        ctx.bezierCurveTo(3.5*s,-8*s,6*s,-2*s,0,4*s);
+        ctx.fill();
+      } else {
+        ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);
+      }
+      ctx.restore();
+    }
+    requestAnimationFrame(tick);
+  }
+  tick();
+
+  // Başlangıç patlaması + düzenli konfeti
+  burst(W/2, H*.35, 90);
+  const confettiInt = setInterval(()=>burst(Math.random()*W, H*(.2+Math.random()*.3), 22), 750);
+
+  // Balonlar
+  const balloonInt = setInterval(()=>{
+    const b = document.createElement("div");
+    b.className = "balloon";
+    b.textContent = "🎈";
+    b.style.left = (Math.random()*90+2) + "%";
+    b.style.fontSize = (26 + Math.random()*34) + "px";
+    b.style.animationDuration = (3.8 + Math.random()*2.8) + "s";
+    b.style.filter = "hue-rotate(" + Math.floor(Math.random()*360) + "deg) drop-shadow(0 6px 10px rgba(0,0,0,.15))";
+    splash.appendChild(b);
+    setTimeout(()=>b.remove(), 7200);
+  }, 320);
+
+  // 5 saniye sonra kapan
+  const closeT = setTimeout(closeSplash, 5000);
+  splash.addEventListener("click", closeSplash);
+
+  let closed = false;
+  function closeSplash(){
+    if(closed) return;
+    closed = true;
+    clearTimeout(closeT);
+    clearInterval(confettiInt);
+    clearInterval(balloonInt);
+    splash.classList.add("hide");
+    setTimeout(()=>splash.remove(), 900);
+  }
+})();
 
 render();
 </script>
