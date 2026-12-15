@@ -125,6 +125,22 @@
   }
   .fab.show{display:block}
 
+/* Hazır çeyiz listesi paneli (ürün tek tek eklenir) */
+.ready-panel{
+  display:flex;flex-wrap:wrap;gap:8px;background:#fff;border:1.5px dashed var(--rose);
+  border-radius:12px;padding:12px;margin:0 0 12px
+}
+.ready-item{
+  border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:6px 10px;
+  font-size:12.5px;cursor:pointer;color:var(--ink);font-family:inherit
+}
+.ready-item:hover:not(.added){border-color:var(--rose);color:var(--rose)}
+.ready-item.added{opacity:.55;cursor:default;background:var(--rose-light);border-color:transparent}
+.ready-all{
+  border:0;background:none;color:var(--rose);font-weight:600;font-size:12.5px;
+  cursor:pointer;text-decoration:underline;padding:6px 4px;font-family:inherit
+}
+
 /* ================= AÇILIŞ EKRANI ================= */
 #splash{
   position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -384,11 +400,12 @@ function viewCeyiz(){
     const its = state.items.filter(i=>i.cat===c)
       .sort((a,b)=> (b.createdAt||0)-(a.createdAt||0));
     if(!its.length){
-      // Boş kategori: hazır liste teklifi göster
+      // Boş kategori: açılır hazır liste paneli göster
       const ready = READY_LISTS[c];
       if(ready){
         list += `<div class="cat-title"><span>${CAT_ICONS[c]||"📦"} ${c}</span>
-          <button class="btn small ghost" onclick="addReadyList('${c.replace(/'/g,"\\'")}')">📋 Hazır Liste Ekle (${ready.length})</button></div>`;
+          <button class="btn small ghost" onclick="toggleReadyPanel('${c.replace(/'/g,"\\'")}')">${readyOpen[c] ? "▲ Panolu Listeyi Kapat" : "📋 Hazır Liste ("+ready.length+")"}</button></div>`;
+        if(readyOpen[c]) list += readyPanel(c);
       }
       continue;
     }    list += `<div class="cat-title"><span>${CAT_ICONS[c]||"📦"} ${c} (${its.filter(i=>i.status!=="wait").length}/${its.length})</span></div>`;
@@ -403,6 +420,31 @@ function viewCeyiz(){
 }
 function setFilter(c){ filterCat = c; render(); }
 
+/* Hazır çeyiz listesi: akordeon panel, ürünler tek tek eklenir */
+let readyOpen = {};
+function toggleReadyPanel(cat){
+  readyOpen[cat] = !readyOpen[cat];
+  render();
+}
+function addReadyItem(cat, name){
+  const exists = state.items.some(i=>i.cat===cat && i.name.toLowerCase()===name.toLowerCase());
+  if(exists) return toast("Zaten listede var: " + name);
+  state.items.push({id:uid(), createdAt:Date.now(), name, cat, price:0, status:"wait", giver:null, note:"", photo:null});
+  save(); render();
+  toast("✓ Eklendi: " + name);
+}
+function readyPanel(cat){
+  const ready = READY_LISTS[cat]; if(!ready) return "";
+  const mevcut = new Set(state.items.filter(i=>i.cat===cat).map(i=>i.name.toLowerCase()));
+  const q = s => s.replace(/'/g,"\\'");
+  return `<div class="ready-panel">` +
+    ready.map(n=>{
+      const added = mevcut.has(n.toLowerCase());
+      return `<button class="ready-item ${added?"added":""}" ${added?"disabled":""} onclick="addReadyItem('${q(cat)}','${q(n)}')">${added?"✓ ":"＋"}${esc(n)}</button>`;
+    }).join("") +
+    `<button class="ready-all" onclick="addReadyList('${q(cat)}')">⬇ Tümünü Ekle (${ready.length})</button>` +
+    `</div>`;
+}
 function addReadyList(cat){
   const ready = READY_LISTS[cat];
   if(!ready) return;
@@ -545,13 +587,13 @@ function viewAyar(){
 
   <div class="card">
     <h2>📋 Hazır Çeyiz Listeleri</h2>
-    <p class="muted" style="margin-bottom:10px">Uzman rehberlerinden derlenmiş hazır listeleri tek tıkla çeyizinize ekleyin. Zaten eklenmiş olan ürünler tekrar eklenmez.</p>
+    <p class="muted" style="margin-bottom:10px">Listeyi açın, beğendiğiniz ürünleri tek tek ekleyin. ✓ işaretli olanlar zaten çeyizinizde.</p>
     ${["Mutfak","Yatak Odası","Banyo","Ev Tekstili","Elektronik","Diğer"].map(c=>`
       <div class="item" style="padding:8px 12px">
         <span style="font-size:18px">${CAT_ICONS[c]||"📦"}</span>
         <div class="info"><div class="name">${c}</div><div class="meta">${READY_LISTS[c].length} ürün</div></div>
-        <button class="btn small ghost" onclick="addReadyList('${c}')">＋ Ekle</button>
-      </div>`).join("")}
+        <button class="btn small ghost" onclick="toggleReadyPanel('${c}')">${readyOpen[c]?"▲ Kapat":"▼ Aç"}</button>
+      </div>${readyOpen[c] ? readyPanel(c) : ""}`).join("")}
   </div>
 
   <div class="card">
