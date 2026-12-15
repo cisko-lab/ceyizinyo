@@ -1011,7 +1011,8 @@ function playYT(muted){
     if(!ytPlayer){
       let host = document.createElement("div");
       host.id = "ytHost";
-      host.style.cssText = "position:fixed;left:-9999px;top:0;width:280px;height:160px;opacity:.01;pointer-events:none";
+      // Mobilde gizli ama ekran İÇİNDE olmalı (ekran dışı iframe'ler durdurulur)
+      host.style.cssText = "position:fixed;left:0;bottom:0;width:160px;height:90px;opacity:.01;border:0;pointer-events:none;z-index:5";
       document.body.appendChild(host);
       ytPlayer = new YT.Player("ytHost", {
         videoId: YT_VIDEO_ID,
@@ -1133,6 +1134,7 @@ function toggleMusic(){
       song.muted = false;
     } else if(mutedPlayState === "yt"){
       try{ ytPlayer.unMute(); ytPlayer.setVolume(80); ytPlayer.playVideo(); }catch(e){}
+      ensureAudible(); // mobilde ses gelmezse yedek müziğe geç
     } else if(mutedPlayState === "blocked"){
       if(metaOK){ song.muted = false; song.play().catch(()=>{ playYT(false); }); }
       else playYT(false);
@@ -1147,6 +1149,24 @@ function toggleMusic(){
   splash.addEventListener("click", openSound);
   document.addEventListener("pointerdown", openSound);
   document.addEventListener("keydown", e=>{ if(e.code==="Space" || e.key===" " || e.key==="Spacebar" || e.key==="Enter") openSound(); });
+
+  /* Mobil güvenlik ağı: dokunuldu, YouTube oynatıcı açıldı ama 3.5 sn içinde
+     ses/görüntü akmıyorsa (mobil tarayıcılar gizli iframe'i durdurur) -> özgün temaya geç */
+  function ensureAudible(){
+    setTimeout(()=>{
+      try{
+        const st = ytPlayer && ytPlayer.getPlayerState ? ytPlayer.getPlayerState() : -99;
+        const t = ytPlayer && ytPlayer.getCurrentTime ? ytPlayer.getCurrentTime() : -1;
+        const akmiyor = !(st===1 && t>0);
+        const songSessiz = !(appSong && !appSong.paused && !appSong.muted);
+        if(akmiyor && songSessiz && !musicPlaying){
+          stopYT();
+          mutedPlayState = null;
+          startWeddingMusic();
+        }
+      }catch(e){}
+    }, 3500);
+  }
 
   // Sessiz otomatik başlatma denemesi + en fazla 5 sn
   scheduleMusicStop(5000);
